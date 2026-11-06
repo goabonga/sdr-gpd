@@ -5,6 +5,7 @@ CC      ?= cc
 CFLAGS  ?= -O2
 CFLAGS  += -std=c11 -Wall -Wextra -Wpedantic -Werror -Iinclude
 PREFIX  ?= /usr/local
+SANITIZE ?= address,undefined
 BUILD   := build
 
 LIB_OBJ := $(BUILD)/cli.o
@@ -24,11 +25,12 @@ $(BUILD):
 
 # Unit tests, built with the address and undefined behaviour sanitizers.
 # Non-PIE keeps the executable outside the ASan shadow range on hardened kernels.
+# Disable them with `make test SANITIZE=` where the platform rejects them.
 test: $(BUILD)/test_cli ## Run the unit tests.
 	$(BUILD)/test_cli
 
 $(BUILD)/test_cli: tests/test_cli.c src/cli.c include/sdr-gpd.h | $(BUILD)
-	$(CC) $(CFLAGS) -g -fno-pie -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all \
+	$(CC) $(CFLAGS) -g -fno-pie -no-pie $(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all) \
 		$(LDFLAGS) -o $@ tests/test_cli.c src/cli.c
 
 install: all ## Install sdr under PREFIX, honouring DESTDIR.
@@ -46,4 +48,5 @@ help: ## Show the targets and the build options.
 		'CFLAGS' 'C compiler flags (default: -O2 plus the required C11 flags).' \
 		'LDFLAGS' 'Linker flags.' \
 		'PREFIX' 'Installation prefix (default: /usr/local).' \
-		'DESTDIR' 'Installation staging directory.'
+		'DESTDIR' 'Installation staging directory.' \
+		'SANITIZE' 'Test sanitizers (default: address,undefined; empty disables them).'
