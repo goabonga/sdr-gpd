@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Chris <goabonga@pm.me>
+
+CC      ?= cc
+CFLAGS  ?= -O2
+CFLAGS  += -std=c11 -Wall -Wextra -Wpedantic -Werror -Iinclude
+PREFIX  ?= /usr/local
+BUILD   := build
+
+LIB_OBJ := $(BUILD)/cli.o
+
+.PHONY: all help clean install
+
+all: $(BUILD)/sdr ## Build sdr (default target).
+
+$(BUILD)/sdr: $(BUILD)/main.o $(LIB_OBJ)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^
+
+$(BUILD)/%.o: src/%.c include/sdr-gpd.h | $(BUILD)
+	$(CC) $(CFLAGS) -c -o $@ $<
+
+$(BUILD):
+	mkdir -p $@
+
+install: all ## Install sdr under PREFIX, honouring DESTDIR.
+	install -Dm755 $(BUILD)/sdr $(DESTDIR)$(PREFIX)/bin/sdr
+
+clean: ## Remove build artifacts.
+	rm -rf $(BUILD)
+
+help: ## Show the targets and the build options.
+	@printf 'Usage: make [target] [VARIABLE=value ...]\n\nTargets:\n'
+	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@printf '\nOptions:\n'
+	@printf '  %-16s %s\n' \
+		'CC' 'C compiler (default: cc).' \
+		'CFLAGS' 'C compiler flags (default: -O2 plus the required C11 flags).' \
+		'LDFLAGS' 'Linker flags.' \
+		'PREFIX' 'Installation prefix (default: /usr/local).' \
+		'DESTDIR' 'Installation staging directory.'
