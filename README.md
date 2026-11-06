@@ -13,3 +13,11 @@ make
 `/usr/local`), honouring `DESTDIR`.
 
 `make help` lists the targets and the build options.
+
+## Tests
+
+```bash
+make test
+```
+
+The unit tests run with AddressSanitizer and UndefinedBehaviorSanitizer.
