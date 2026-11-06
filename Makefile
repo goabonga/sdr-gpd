@@ -6,11 +6,12 @@ CFLAGS  ?= -O2
 CFLAGS  += -std=c11 -Wall -Wextra -Wpedantic -Werror -Iinclude
 PREFIX  ?= /usr/local
 SANITIZE ?= address,undefined
+SOURCES := $(wildcard src/*.c include/*.h tests/*.c)
 BUILD   := build
 
 LIB_OBJ := $(BUILD)/cli.o
 
-.PHONY: all help test clean install
+.PHONY: all help test format format-check lint clean install
 
 all: $(BUILD)/sdr ## Build sdr (default target).
 
@@ -32,6 +33,15 @@ test: $(BUILD)/test_cli ## Run the unit tests.
 $(BUILD)/test_cli: tests/test_cli.c src/cli.c include/sdr-gpd.h | $(BUILD)
 	$(CC) $(CFLAGS) -g -fno-pie -no-pie $(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all) \
 		$(LDFLAGS) -o $@ tests/test_cli.c src/cli.c
+
+format: ## Format the sources with clang-format.
+	clang-format -i $(SOURCES)
+
+format-check: ## Check the formatting without modifying files.
+	clang-format --dry-run -Werror $(SOURCES)
+
+lint: ## Analyse the sources with clang-tidy.
+	clang-tidy --quiet $(filter %.c,$(SOURCES)) -- -std=c11 -Iinclude
 
 install: all ## Install sdr under PREFIX, honouring DESTDIR.
 	install -Dm755 $(BUILD)/sdr $(DESTDIR)$(PREFIX)/bin/sdr
