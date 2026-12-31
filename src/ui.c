@@ -5,7 +5,6 @@
 #include "config.h"
 #include "help.h"
 #include "sdr-gpd.h"
-#include "socket.h"
 
 #include <ctui/frame.h>
 #include <ctui/list.h>
@@ -263,7 +262,7 @@ static int loop(app *a)
 	}
 }
 
-int sdr_gpd_run(void)
+int sdr_gpd_run(const sdr_gpd_options *options)
 {
 	static sdr_gpd_config config;
 	static app a;
@@ -294,7 +293,7 @@ int sdr_gpd_run(void)
 		sdr_gpd_config_apply(&config);
 		sdr_gpd_help_bind(&config);
 		a.config = &config;
-		a.socket = sdr_gpd_socket_default();
+		a.socket = options->socket;
 		status = loop(&a);
 		sdr_gpd_help_bind(NULL);
 	}

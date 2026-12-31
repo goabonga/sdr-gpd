@@ -25,6 +25,9 @@ typedef struct run {
 	char out[4096], err[4096];
 } run;
 
+/* What the last command line asked of the interface. */
+static sdr_gpd_options options;
+
 static void slurp(FILE *f, char *buf, size_t cap)
 {
 	size_t n = 0;
@@ -48,7 +51,7 @@ static run cli(int argc, const char *const *args)
 	for (int i = 0; i < argc; i++)
 		argv[i] = (char *)args[i];
 	argv[argc] = NULL;
-	r.status = sdr_gpd_cli(argc, argv, out, err);
+	r.status = sdr_gpd_cli(argc, argv, out, err, &options);
 	slurp(out, r.out, sizeof(r.out));
 	slurp(err, r.err, sizeof(r.err));
 	return r;

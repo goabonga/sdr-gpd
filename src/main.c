@@ -7,7 +7,8 @@
 
 int main(int argc, char **argv)
 {
-	int status = sdr_gpd_cli(argc, argv, stdout, stderr);
+	sdr_gpd_options options;
+	int status = sdr_gpd_cli(argc, argv, stdout, stderr, &options);
 
-	return status < 0 ? sdr_gpd_run() : status;
+	return status < 0 ? sdr_gpd_run(&options) : status;
 }
