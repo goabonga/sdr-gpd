@@ -7,6 +7,7 @@
 import fcntl
 import os
 import pty
+import re
 import select
 import struct
 import subprocess
@@ -17,6 +18,8 @@ import time
 import unittest
 
 BINARY = os.path.abspath(sys.argv.pop(1)) if len(sys.argv) > 1 else "build/sdr"
+VERSION = subprocess.run([BINARY, "--version"], capture_output=True,
+                         check=True).stdout.strip()
 BRAND = "\U000f043b".encode()  # the radio tower of the Nerd Fonts
 
 
@@ -91,6 +94,16 @@ class UiTests(unittest.TestCase):
         pid, master = self.spawn()
         self.read_until(master, b"sdr-gpd")
         os.write(master, b"\x11")
+        self.assertEqual(self.wait_exit(pid, master), 0)
+
+    def test_the_footer_starts_with_the_name_and_ends_with_the_version(self):
+        pid, master = self.spawn()
+        data = self.read_until(master, VERSION)
+        footer = data[data.rindex(b"sdr-gpd"):]
+        text = re.sub(rb"\x1b\[[0-9;?]*[A-Za-z]|\x1b\(B", b"", footer).strip()
+        self.assertTrue(text.startswith(b"sdr-gpd"), text)
+        self.assertTrue(text.endswith(VERSION), text)
+        os.write(master, b"q")
         self.assertEqual(self.wait_exit(pid, master), 0)
 
     def test_the_header_starts_with_the_brand_icon(self):
