@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Chris <goabonga@pm.me>
+
+# The bladeRF boards, for the group of sdr-daemon: the rules of libbladeRF
+# give them to the user logged in at the machine alone, which a service is
+# not. The RTL-SDR dongles need nothing here: the rules of rtl-sdr give them
+# to the group rtlsdr, of which the account of the daemon is a member.
+
+# Nuand bladeRF
+SUBSYSTEM=="usb", ATTR{idVendor}=="2cf0", ATTR{idProduct}=="5246", GROUP="sdr-gpd", MODE="0660"
+# Nuand bladeRF, legacy VID/PID
+SUBSYSTEM=="usb", ATTR{idVendor}=="1d50", ATTR{idProduct}=="6066", GROUP="sdr-gpd", MODE="0660"
+# Nuand bladeRF 2.0 micro
+SUBSYSTEM=="usb", ATTR{idVendor}=="2cf0", ATTR{idProduct}=="5250", GROUP="sdr-gpd", MODE="0660"

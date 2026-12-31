@@ -164,14 +164,21 @@ lint: ## Analyse the sources with clang-tidy.
 	clang-tidy --quiet $(filter %.c,$(SOURCES)) -- -std=c11 -Iinclude $(CPPFLAGS)
 	clang-tidy --quiet $(filter %.cpp,$(SOURCES)) -- -std=c++11 -Iinclude $(CPPFLAGS)
 
-install: all ## Install the programs and the manual pages under PREFIX, honouring DESTDIR.
+install: all ## Install the programs, the service and the manual pages under PREFIX, honouring DESTDIR.
 	install -Dm755 $(BUILD)/sdr $(DESTDIR)$(PREFIX)/bin/sdr
 	install -Dm755 $(BUILD)/sdr-daemon $(DESTDIR)$(PREFIX)/bin/sdr-daemon
+	sed -e 's|@BINDIR@|$(PREFIX)/bin|' systemd/sdr-daemon.service.in > $(BUILD)/sdr-daemon.service
+	install -Dm644 $(BUILD)/sdr-daemon.service $(DESTDIR)$(PREFIX)/lib/systemd/system/sdr-daemon.service
+	install -Dm644 sysusers/sdr-gpd.conf $(DESTDIR)$(PREFIX)/lib/sysusers.d/sdr-gpd.conf
+	install -Dm644 udev/71-sdr-gpd.rules $(DESTDIR)$(PREFIX)/lib/udev/rules.d/71-sdr-gpd.rules
 	install -Dm644 doc/sdr.1 $(DESTDIR)$(PREFIX)/share/man/man1/sdr.1
 	install -Dm644 doc/sdr-daemon.8 $(DESTDIR)$(PREFIX)/share/man/man8/sdr-daemon.8
 
 uninstall: ## Remove the files installed under PREFIX.
 	rm -f $(DESTDIR)$(PREFIX)/bin/sdr $(DESTDIR)$(PREFIX)/bin/sdr-daemon
+	rm -f $(DESTDIR)$(PREFIX)/lib/systemd/system/sdr-daemon.service
+	rm -f $(DESTDIR)$(PREFIX)/lib/sysusers.d/sdr-gpd.conf
+	rm -f $(DESTDIR)$(PREFIX)/lib/udev/rules.d/71-sdr-gpd.rules
 	rm -f $(DESTDIR)$(PREFIX)/share/man/man1/sdr.1
 	rm -f $(DESTDIR)$(PREFIX)/share/man/man8/sdr-daemon.8
 
