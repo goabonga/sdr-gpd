@@ -33,6 +33,17 @@ program or another receiver. A receiver in use is shared with the other
 users of the daemon: sdr shows the one in use whoever selected it. It says
 what the daemon refused and why a receiver was lost.
 .PP
+\fBf\fR, \fBr\fR and \fBg\fR ask for the frequency of the centre of the
+band in MHz, for the sample rate, which is the width of the band, in samples
+per second, and for the gain in dB: a number within what the receiver
+accepts, typed or stepped with \fBUp\fR and \fBDown\fR (\fBPageUp\fR and
+\fBPageDown\fR for ten steps), which \fBEnter\fR asks of the daemon and
+\fBEsc\fR gives up. A number the daemon refuses is said and can be
+corrected. \fBLeft\fR and \fBRight\fR move the frequency by a tenth of the
+band, \fB\-\fR and \fB+\fR the gain by 1 dB, and \fBa\fR leaves the gain to
+the receiver or takes it back. The receiver may tune to a value near the one
+asked: sdr shows the one it is tuned to.
+.PP
 It says so when the daemon does not answer, why, and when no receiver is
 plugged in; it keeps asking, so the daemon may be started and the receivers
 plugged in afterwards. It needs an interactive terminal.
@@ -59,6 +70,24 @@ Receive from the receiver under the cursor.
 .TP
 .B u
 Release the receiver in use.
+.TP
+.B f
+Set the frequency.
+.TP
+.BR Left ", " Right
+Go down, or up, a tenth of the band.
+.TP
+.B r
+Set the sample rate.
+.TP
+.B g
+Set the gain.
+.TP
+.BR \- ", " + ", " =
+Lower (\fB\-\fR) or raise the gain by 1 dB.
+.TP
+.B a
+Leave the gain to the receiver, or take it back.
 .SH "OPTIONS"
 .TP
 \fB\-\-socket\fR \fIPATH\fR
@@ -97,7 +126,9 @@ sdr \-\-check\-config
 .TP
 \fB[keybindings]\fR
 Binds each action (\fBhelp\fR, \fBquit\fR, \fBup\fR, \fBdown\fR,
-\fBselect\fR, \fBrelease\fR) to a shortcut or to a list of up to four: a printable character (\fBq\fR, \fB?\fR), \fBCtrl+A\fR to
+\fBselect\fR, \fBrelease\fR, \fBfrequency\fR, \fBfrequency_down\fR,
+\fBfrequency_up\fR, \fBrate\fR, \fBgain\fR, \fBgain_down\fR, \fBgain_up\fR,
+\fBauto_gain\fR) to a shortcut or to a list of up to four: a printable character (\fBq\fR, \fB?\fR), \fBCtrl+A\fR to
 \fBCtrl+Z\fR, \fBF1\fR to \fBF24\fR, \fBUp\fR, \fBDown\fR, \fBLeft\fR,
 \fBRight\fR, \fBHome\fR, \fBEnd\fR, \fBPageUp\fR, \fBPageDown\fR,
 \fBEnter\fR, \fBTab\fR, \fBSpace\fR, \fBBackspace\fR or \fBDelete\fR.
