@@ -85,6 +85,50 @@ class UiTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn(b"an interactive terminal is required", result.stderr)
 
+    def open_help(self, key=b"\x1bOP"):
+        pid, master = self.spawn()
+        self.read_until(master, b"sdr-gpd")
+        os.write(master, key)
+        self.read_until(master, b"shortcuts")
+        return pid, master
+
+    def still_running(self, pid, master, delay=0.3):
+        end = time.monotonic() + delay
+        while time.monotonic() < end:
+            if select.select([master], [], [], 0.05)[0]:
+                os.read(master, 4096)
+            if os.waitpid(pid, os.WNOHANG)[0]:
+                return False
+        return True
+
+    def close_and_quit(self, pid, master, closing):
+        os.write(master, closing)
+        time.sleep(0.2)  # past the escape delay
+        os.write(master, b"q")
+        self.assertEqual(self.wait_exit(pid, master), 0)
+
+    def test_f1_opens_the_shortcuts_and_esc_closes_them(self):
+        pid, master = self.open_help()
+        self.close_and_quit(pid, master, b"\x1b")
+
+    def test_question_mark_opens_the_shortcuts_and_f1_closes_them(self):
+        pid, master = self.open_help(b"?")
+        self.close_and_quit(pid, master, b"\x1bOP")
+
+    def test_q_in_the_shortcuts_closes_them_only(self):
+        pid, master = self.open_help()
+        os.write(master, b"q")
+        self.assertTrue(self.still_running(pid, master))
+        os.write(master, b"q")
+        self.assertEqual(self.wait_exit(pid, master), 0)
+
+    def test_the_close_button_closes_the_shortcuts(self):
+        helper = os.path.join(os.path.dirname(BINARY), "test_help")
+        result = subprocess.run([helper, "--close", "24", "80"], capture_output=True, check=True)
+        y, x = (int(n) + 1 for n in result.stdout.split())
+        pid, master = self.open_help()
+        click = f"\x1b[<0;{x};{y}M\x1b[<0;{x};{y}m".encode()
+        self.close_and_quit(pid, master, click)
 
 if __name__ == "__main__":
     unittest.main()
