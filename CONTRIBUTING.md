@@ -39,8 +39,9 @@ uv tool run multicz validate --strict
 
 ## Documentation
 
-A change users can see is described in `README.md` and in the manual page
-`doc/sdr.1`, each in a `docs` commit after the code and its tests.
+A change users can see is described in `README.md` and in the manual pages
+`doc/sdr.1` and `doc/sdr-daemon.8`, each in a `docs` commit after the code
+and its tests.
 
 ## Commit messages
 
