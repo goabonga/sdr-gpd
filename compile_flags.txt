@@ -3,7 +3,7 @@
 -Wextra
 -Wpedantic
 -Werror
--D_POSIX_C_SOURCE=200809L
+-D_GNU_SOURCE
 -D_DEFAULT_SOURCE
 -D_XOPEN_SOURCE=600
 -I/usr/include/json-c
