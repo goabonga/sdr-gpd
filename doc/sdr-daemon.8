@@ -1,0 +1,140 @@
+.\" -*- coding: utf-8 -*-
+.\" SPDX-License-Identifier: MIT
+.\" Copyright (c) 2026 Chris <goabonga@pm.me>
+.TH SDR\-DAEMON 8 "2026-12-31" "sdr-gpd" "System Administration"
+.SH "NAME"
+sdr\-daemon \- detect the RTL\-SDR and bladeRF receivers and receive from them for sdr
+.SH "SYNOPSIS"
+.B sdr\-daemon
+[\fB\-\-socket\fR \fIPATH\fR]
+[\fB\-\-captures\fR \fIDIRECTORY\fR]
+[\fB\-\-capture\-limit\fR \fIMEBIBYTES\fR]
+[\fB\-\-capture\-reserve\fR \fIMEBIBYTES\fR]
+[\fB\-\-idle\fR \fISECONDS\fR]
+.br
+.B sdr\-daemon \-\-help
+.br
+.B sdr\-daemon \-\-version
+.SH "DESCRIPTION"
+.B sdr\-daemon
+detects the software\-defined radio receivers of the machine: the RTL\-SDR
+dongles and the Nuand bladeRF boards, those plugged in after it started
+included. It receives from one of them at a time, the one a client selects,
+and serves on a Unix socket the list of the devices, the tuning of the one
+in use, the power of the band it receives and the state of its capture. It
+only receives: nothing in it transmits, even with a bladeRF.
+.PP
+A device is opened when a client selects it, and tuned to 100 MHz at
+2000000 samples per second with its gain left to it, within what the device
+accepts. The clients share the device in use: any of them may tune it,
+start or stop a capture and release it. It is released when a client asks,
+when it is unplugged or stops giving samples, and when no client asked
+anything for the idle time while it captures nothing, so that another
+program may use it.
+.PP
+An RTL\-SDR dongle takes 225001 to 300000 or 900001 to 3200000 samples per
+second, the frequencies of its tuner and the gain of its tuner nearest to
+the one asked. A bladeRF board says what it takes; its first receive
+channel is used. A tuning the device refuses changes nothing.
+.PP
+The daemon says on its standard error which devices come and go, which one
+is in use and how the captures end.
+.SH "OPTIONS"
+.TP
+\fB\-\-socket\fR \fIPATH\fR
+Listen on \fIPATH\fR instead of the socket of the environment or of the
+default one. The socket is created with the permissions 0660 and removed
+when the daemon stops.
+.TP
+\fB\-\-captures\fR \fIDIRECTORY\fR
+Write the captures in \fIDIRECTORY\fR instead of
+\fB/var/lib/sdr\-gpd/captures\fR. The directory is created when its parent
+exists.
+.TP
+\fB\-\-capture\-limit\fR \fIMEBIBYTES\fR
+Stop a capture at this size, from 1 to 1048576. The default is 1024.
+.TP
+\fB\-\-capture\-reserve\fR \fIMEBIBYTES\fR
+Do not capture when the file system of the captures has less free room than
+this, from 0 to 1048576. The default is 1024.
+.TP
+\fB\-\-idle\fR \fISECONDS\fR
+Release the device in use when no client asked anything for \fISECONDS\fR,
+from 0 to 86400, while it captures nothing. The default is 60; 0 keeps the
+device.
+.TP
+.BR \-h ", " \-\-help
+Print the usage and exit.
+.TP
+.B \-\-version
+Print the version and exit.
+.SH "CAPTURES"
+A capture is a SigMF recording of two files in the directory of the
+captures, named after the UTC time it started at, the frequency and the
+sample rate:
+.PP
+.nf
+sdr\-gpd_20261231T120000Z_100000000Hz_2000000sps.sigmf\-data
+sdr\-gpd_20261231T120000Z_100000000Hz_2000000sps.sigmf\-meta
+.fi
+.PP
+The \fB.sigmf\-data\fR file holds the samples as the device gives them, the
+in\-phase then the quadrature value of each: unsigned 8\-bit values around
+127.5 for an RTL\-SDR (\fBcu8\fR), signed 16\-bit little\-endian values from
+\-2048 to 2047 for a bladeRF (\fBci16_le\fR). The \fB.sigmf\-meta\fR file
+is their description in JSON: that format, the sample rate, the frequency,
+the time and the name of the device. Both are created with the permissions
+0640. A client never chooses where a capture goes, and the daemon never
+deletes one.
+.PP
+A capture ends when a client stops it, when it reaches
+\fB\-\-capture\-limit\fR, when the file system has less than
+\fB\-\-capture\-reserve\fR free (looked at when the capture starts and
+every 16 MiB), when the file cannot be written and when the device is
+released or lost. The frequency and the sample rate cannot change while a
+capture runs; the gain can. An RTL\-SDR at 2000000 samples per second fills
+4 MB a second, a bladeRF twice as much at the same rate.
+.SH "SIGNALS"
+.TP
+.BR SIGINT ", " SIGTERM
+Stop: the capture is ended, the device released and the socket removed.
+.SH "EXIT STATUS"
+.TP
+.B 0
+The daemon was stopped by a signal, or printed its usage or its version.
+.TP
+.B 1
+The daemon cannot listen on its socket.
+.TP
+.B 2
+Invalid command line; the usage is printed on the standard error.
+.SH "ENVIRONMENT"
+.TP
+.B SDR_GPD_SOCKET
+The socket to listen on when \fB\-\-socket\fR is not given.
+.TP
+.B SDR_GPD_FAKE
+For the tests: a file whose lines, \fISERIAL NAME\fR each, are the devices
+of the daemon, which then looks for no hardware.
+.TP
+.B BLADERF_SEARCH_DIR
+A directory where libbladeRF looks for the FPGA image of a board that has
+none loaded.
+.SH "FILES"
+.TP
+.B /run/sdr\-gpd/sdr\-daemon.sock
+The socket, when neither \fB\-\-socket\fR nor \fBSDR_GPD_SOCKET\fR names
+another.
+.TP
+.B /var/lib/sdr\-gpd/captures
+The captures, when \fB\-\-captures\fR names no other directory.
+.SH "SEE ALSO"
+.BR sdr (1),
+.BR rtl_sdr (1),
+.BR bladeRF\-cli (1)
+.SH "BUGS"
+Report bugs at
+.UR https://github.com/goabonga/sdr-gpd/issues
+.UE .
+.SH "AUTHOR"
+Chris <goabonga@pm.me>
