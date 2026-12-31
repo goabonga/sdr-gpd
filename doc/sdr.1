@@ -6,10 +6,21 @@
 sdr \- terminal application for software-defined radio
 .SH "SYNOPSIS"
 .B sdr
-.B \-\-version
+.br
+.B sdr \-\-help
+.br
+.B sdr \-\-version
 .SH "DESCRIPTION"
 A terminal application for software-defined radio.
+It needs an interactive terminal.
+.SH "KEYS"
+.TP
+.BR q ", " Ctrl+Q
+Quit.
 .SH "OPTIONS"
+.TP
+.BR \-h ", " \-\-help
+Print the usage and exit.
 .TP
 .B \-\-version
 Print the version of sdr and exit.
@@ -17,6 +28,9 @@ Print the version of sdr and exit.
 .TP
 .B 0
 Success.
+.TP
+.B 1
+The terminal is not interactive or cannot be initialised.
 .TP
 .B 2
 Invalid command line; the usage is printed on the standard error.
