@@ -16,12 +16,16 @@ A terminal application for software-defined radio.
 ## Usage
 
 ```bash
-sdr
+sdr [--ascii] [--no-color]
 sdr --help
 sdr --version
 sdr --dump-config
 sdr --check-config
 ```
+
+`--ascii` keeps the interface to ASCII characters, for a font without the
+other ones; `--no-color` runs it without colours, as the `NO_COLOR`
+environment variable does.
 
 ## Keys
 
