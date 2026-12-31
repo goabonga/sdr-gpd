@@ -31,6 +31,8 @@ LIB_OBJ := $(BUILD)/cli.o $(BUILD)/config.o $(BUILD)/help.o $(BUILD)/ui.o \
 	$(BUILD)/toml_bridge.o
 # The modules sdr and sdr-daemon share.
 CORE_OBJ := $(BUILD)/wire.o $(BUILD)/spectrum.o $(BUILD)/state.o
+# The modules of sdr-daemon alone.
+DAEMON_OBJ := $(BUILD)/capture.o
 LIB_OBJ += $(CORE_OBJ)
 # What the unit tests link besides their own sources.
 TEST_DEPS := src/config.c $(BUILD)/toml_bridge.o
