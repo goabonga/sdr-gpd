@@ -13,9 +13,10 @@ PREFIX  ?= /usr/local
 PYTHON  ?= python3
 SANITIZE ?= address,undefined
 SOURCES := $(wildcard src/*.c include/*.h tests/*.c)
+HEADERS := $(wildcard include/*.h)
 BUILD   := build
 
-LIB_OBJ := $(BUILD)/cli.o $(BUILD)/ui.o
+LIB_OBJ := $(BUILD)/cli.o $(BUILD)/help.o $(BUILD)/ui.o
 
 .PHONY: all help test format format-check lint clean install
 
@@ -24,7 +25,7 @@ all: $(BUILD)/sdr ## Build sdr (default target).
 $(BUILD)/sdr: $(BUILD)/main.o $(LIB_OBJ)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
-$(BUILD)/%.o: src/%.c include/sdr-gpd.h | $(BUILD)
+$(BUILD)/%.o: src/%.c $(HEADERS) | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
 
 $(BUILD):
