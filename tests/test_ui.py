@@ -5,6 +5,8 @@
 """Drive the sdr-gpd interface in a pseudo-terminal: python3 test_ui.py BINARY."""
 
 import fcntl
+import glob
+import json
 import os
 import pty
 import re
@@ -510,6 +512,101 @@ class UiTests(unittest.TestCase):
         os.write(master, b"frga+-\x1bOC\x1bOD")
         self.assertTrue(self.still_running(pid, master))
         # No dialog took the q.
+        self.quit(pid, master)
+
+    def recordings(self):
+        return sorted(glob.glob(os.path.join(self.captures, "*.sigmf-data")))
+
+    def test_c_starts_a_capture_and_stops_it(self):
+        pid, master = self.receive()
+        self.read_until(master, b"100.000000 MHz")
+        os.write(master, b"c")
+        data = self.shown(master, b"Capturing: ")
+        self.assertRegex(data, rb"Capturing: [0-9.]+ (B|KiB|MiB) of at most 1\.00 GiB, in")
+        (path,) = self.recordings()
+        self.assertIn(path.encode(), data)
+        self.assertRegex(os.path.basename(path),
+                         r"^sdr-gpd_\d{8}T\d{6}Z_100000000Hz_2000000sps\.sigmf-data$")
+        deadline = time.monotonic() + 10
+        while os.path.getsize(path) < 200000:
+            self.assertLess(time.monotonic(), deadline, "nothing captured")
+            time.sleep(0.05)
+        os.write(master, b"c")
+        data = self.shown(master, b"(stopped) in")
+        self.assertRegex(data, rb"Captured [0-9.]+ (KiB|MiB) \(stopped\) in")
+        self.assertIn(path.encode(), data)
+        size = os.path.getsize(path)
+        self.assertGreaterEqual(size, 200000)
+        with open(path[:-len("data")] + "meta") as f:
+            meta = json.load(f)
+        self.assertEqual(meta["global"]["core:datatype"], "cu8")
+        self.assertEqual(meta["global"]["core:sample_rate"], 2000000)
+        self.assertEqual(meta["captures"][0]["core:frequency"], 100000000)
+        # Stopped for good, and c starts another.
+        time.sleep(0.3)
+        self.assertEqual(os.path.getsize(path), size)
+        time.sleep(1.1)  # another second, another name
+        os.write(master, b"c")
+        self.shown(master, b"Capturing: ")
+        self.assertEqual(len(self.recordings()), 2)
+        self.quit(pid, master)
+
+    def test_a_capture_stops_at_its_limit_and_says_so(self):
+        self.start_daemon("--capture-limit", "1")
+        pid, master = self.receive()
+        self.read_until(master, b"100.000000 MHz")
+        os.write(master, b"c")
+        self.shown(master, b"Captured 1.0 MiB (size limit reached) in")
+        (path,) = self.recordings()
+        self.assertEqual(os.path.getsize(path), 1048576)
+        self.quit(pid, master)
+
+    def test_the_band_cannot_change_while_a_capture_runs(self):
+        pid, master = self.receive()
+        self.read_until(master, b"100.000000 MHz")
+        os.write(master, b"c")
+        self.shown(master, b"Capturing: ")
+        # The dialog says what the daemon refuses and stays for another
+        # number.
+        os.write(master, b"f433\r")
+        self.shown(master, b"a capture is running")
+        os.write(master, b"\x1b")
+        time.sleep(0.2)
+        os.write(master, b"\x1b")
+        time.sleep(0.2)
+        os.write(master, b"\x1bOC")
+        self.shown(master, b"a capture is running")
+        os.write(master, b"u")
+        data = self.shown(master, b"stop it to change the device")
+        self.assertIn(b"Receiving from fake:0001: 100.000000 MHz", data)
+        # The gain may change.
+        os.write(master, b"g20\r")
+        self.shown(master, b"gain 20.0 dB")
+        self.quit(pid, master)
+        # The interface gone, the capture goes on: the daemon makes it.
+        size = os.path.getsize(self.recordings()[0])
+        time.sleep(0.5)
+        self.assertGreater(os.path.getsize(self.recordings()[0]), size)
+
+    def test_a_lost_receiver_ends_its_capture(self):
+        self.plug("0001 Fake dongle", "0002 Second dongle")
+        self.start_daemon()
+        pid, master = self.receive()
+        self.read_until(master, b"100.000000 MHz")
+        os.write(master, b"c")
+        self.shown(master, b"Capturing: ")
+        self.plug("0002 Second dongle")
+        data = self.shown(master, b"(device released) in")
+        self.assertIn(b"Fake dongle stopped giving samples", data)
+        self.quit(pid, master)
+
+    def test_c_does_nothing_without_a_receiver_in_use(self):
+        self.start_daemon()
+        pid, master = self.spawn(rows=30, columns=120)
+        self.read_until(master, b"under the cursor.")
+        os.write(master, b"c")
+        self.assertTrue(self.still_running(pid, master, 0.5))
+        self.assertFalse(os.path.exists(self.captures) and self.recordings())
         self.quit(pid, master)
 
     def test_the_keys_of_the_list_do_nothing_without_a_receiver(self):

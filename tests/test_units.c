@@ -24,6 +24,24 @@ static void test_frequency(void)
 	CHECK(strcmp(text, "100.200") == 0);
 }
 
+static void test_size(void)
+{
+	char text[32];
+
+	sdr_gpd_format_size(0, text, sizeof(text));
+	CHECK(strcmp(text, "0 B") == 0);
+	sdr_gpd_format_size(1023, text, sizeof(text));
+	CHECK(strcmp(text, "1023 B") == 0);
+	sdr_gpd_format_size(1536, text, sizeof(text));
+	CHECK(strcmp(text, "1.5 KiB") == 0);
+	sdr_gpd_format_size(8396800ULL, text, sizeof(text));
+	CHECK(strcmp(text, "8.0 MiB") == 0);
+	sdr_gpd_format_size(1073741824ULL, text, sizeof(text));
+	CHECK(strcmp(text, "1.00 GiB") == 0);
+	sdr_gpd_format_size(1610612736ULL, text, sizeof(text));
+	CHECK(strcmp(text, "1.50 GiB") == 0);
+}
+
 static void test_gain(void)
 {
 	struct sdr_gpd_tuning tuning = {.gain = 19.7, .automatic = false};
@@ -102,6 +120,7 @@ static void test_steps(void)
 int main(void)
 {
 	test_frequency();
+	test_size();
 	test_gain();
 	test_edges();
 	test_steps();

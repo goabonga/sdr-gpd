@@ -67,6 +67,9 @@ static void test_open(void)
 	CHECK(strcmp(help.view.groups[2].entries[0].keys, "f") == 0);
 	CHECK(strcmp(help.view.groups[2].entries[6].keys, "+ / =") == 0);
 	CHECK(strcmp(help.view.groups[2].entries[7].keys, "a") == 0);
+	CHECK(help.view.group_count >= 4);
+	CHECK(strcmp(help.view.groups[3].title, "Capture") == 0);
+	CHECK(strcmp(help.view.groups[3].entries[0].keys, "c") == 0);
 }
 
 static void test_closing_keys(void)
