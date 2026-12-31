@@ -7,23 +7,46 @@
 
 #include <ctui/statusbar.h>
 #include <ctui/tabbar.h>
+#include <ctui/text.h>
 #include <ctui/theme.h>
 #include <curses.h>
 #include <locale.h>
 #include <stdbool.h>
+#include <stdio.h>
 #include <unistd.h>
+
+#define BRAND_UNICODE "\xf3\xb0\x90\xbb" /* a radio tower (Nerd Fonts) */
+#define BRAND_ASCII "(~)"
+
+/* The brand on green and its divider into the bar. */
+static void draw_brand(const char *icon)
+{
+	const ctui_palette *palette = ctui_theme_palette();
+	char text[32];
+
+	snprintf(text, sizeof(text), " %s ", icon);
+	int x = ctui_put(0, 0, COLS, text,
+			 ctui_attr_color(palette->dark, palette->green));
+	ctui_put(0, x, COLS - x, ctui_theme_glyphs()->hard_right,
+		 ctui_attr_color(palette->green,
+				 ctui_tone_background(CTUI_TONE_BAR)));
+}
 
 static void draw(const sdr_gpd_config *config, const sdr_gpd_help *help)
 {
-	ctui_tab tab = {.label = "sdr-gpd", .enabled = true};
-	ctui_tabbar bar = {.tabs = &tab, .count = 1};
+	bool unicode = ctui_theme_unicode();
+	/* The trailing space keeps the cell of the divider. */
+	ctui_tabbar bar = {.brand =
+			       unicode ? BRAND_UNICODE " " : BRAND_ASCII " "};
 	const ctui_segment left[] = {{"sdr-gpd", CTUI_TONE_DARK, true}};
 	const ctui_segment right[] = {{SDR_GPD_VERSION, CTUI_TONE_DARK, false}};
 
 	ctui_style_begin(&config->style);
 	erase();
-	if (LINES > 0)
+	if (LINES > 0) {
 		ctui_tabbar_draw(0, &bar);
+		draw_brand(unicode ? BRAND_UNICODE : BRAND_ASCII);
+	}
 	if (LINES > 1)
 		ctui_statusbar_draw(LINES - 1, left, 1, right, 1);
 	sdr_gpd_help_draw(help);
