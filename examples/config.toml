@@ -1,0 +1,24 @@
+# sdr-gpd configuration; unspecified values retain their defaults.
+[keybindings]
+help = ["F1", "?"]
+quit = ["q", "Ctrl+Q"]
+
+# xterm-256 indexes (-1 = terminal default), names or #RRGGBB strings
+[theme]
+foreground = -1
+background = -1
+bar = 235
+dark = 234
+soft = 240
+inactive = 245
+text = 230
+green = 64
+red = 160
+yellow = 136
+info = 60
+green_bright = 82
+yellow_bright = 220
+red_bright = 196
+accent = 75
+cyan = 80
+black = 16

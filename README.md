@@ -8,8 +8,9 @@ A terminal application for software-defined radio.
 
 ## Requirements
 
-- [ctui](https://github.com/goabonga/ctui) >= 0.2.0, found with
-  `pkg-config`, and ncursesw;
+- a C11 compiler (gcc or clang) and a C++11 compiler (g++ or clang++);
+- [ctui](https://github.com/goabonga/ctui) >= 0.2.0, ncursesw, json-c and
+  toml11, found with `pkg-config`;
 - Python 3 for the interface tests.
 
 ## Usage
@@ -18,15 +19,46 @@ A terminal application for software-defined radio.
 sdr
 sdr --help
 sdr --version
+sdr --dump-config
+sdr --check-config
 ```
 
 ## Keys
 
-| Key | Action |
+| Default keys | Action |
 | --- | --- |
 | `F1`, `?` | show the keyboard shortcuts |
 | `Esc` | close the keyboard shortcuts |
 | `q`, `Ctrl+Q` | quit |
+
+The keys can be changed in the [configuration](#configuration).
+
+## Configuration
+
+sdr reads `$XDG_CONFIG_HOME/sdr-gpd/config.toml` (by default
+`~/.config/sdr-gpd/config.toml`) when it exists. Values left out keep their
+defaults; an invalid file stops sdr with a message.
+
+```bash
+mkdir -p ~/.config/sdr-gpd
+sdr --dump-config > ~/.config/sdr-gpd/config.toml   # start from the defaults
+sdr --check-config                                 # validate the file
+```
+
+`[keybindings]` binds each action (`help`, `quit`) to a shortcut or to a list
+of up to four: a printable character (`q`, `?`), `Ctrl+A` to `Ctrl+Z`, `F1`
+to `F24`, `Up`, `Down`, `Left`, `Right`, `Home`, `End`, `PageUp`, `PageDown`,
+`Enter`, `Tab`, `Space`, `Backspace` or `Delete`. An empty list disables an
+action, except `quit`; a key cannot be bound to two actions.
+
+`[theme]` sets the colours (`foreground`, `background`, `bar`, `dark`, `soft`,
+`inactive`, `text`, `green`, `red`, `yellow`, `info`, `green_bright`,
+`yellow_bright`, `red_bright`, `accent`, `cyan`, `black`), each as an
+xterm-256 index (`-1` is the terminal default), a colour name (`red`,
+`bright_blue`, `default`) or `#RRGGBB`.
+
+[examples/config.toml](examples/config.toml) lists every setting with its
+default value.
 
 ## Build
 
