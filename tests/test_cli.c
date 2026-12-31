@@ -74,6 +74,29 @@ static void test_interface(void)
 	CHECK(r.err[0] == '\0');
 }
 
+static void test_display_options(void)
+{
+	const char *args[] = {"sdr", "--ascii", "--no-color"};
+	const char *version[] = {"sdr", "--no-color", "--version"};
+	const char *late[] = {"sdr", "--version", "--ascii"};
+	run r;
+
+	unsetenv("CTUI_ASCII");
+	unsetenv("NO_COLOR");
+	r = cli(3, args);
+	CHECK(r.status == -1);
+	CHECK(r.out[0] == '\0' && r.err[0] == '\0');
+	CHECK(getenv("CTUI_ASCII") != NULL);
+	CHECK(getenv("NO_COLOR") != NULL);
+	r = cli(3, version);
+	CHECK(r.status == 0);
+	CHECK(strcmp(r.out, SDR_GPD_VERSION "\n") == 0);
+	r = cli(3, late);
+	CHECK(r.status == 2);
+	unsetenv("CTUI_ASCII");
+	unsetenv("NO_COLOR");
+}
+
 static void test_help(void)
 {
 	const char *args[] = {"sdr", "--help"};
@@ -81,6 +104,7 @@ static void test_help(void)
 
 	CHECK(r.status == 0);
 	CHECK(strncmp(r.out, "Usage: sdr", 10) == 0);
+	CHECK(strstr(r.out, "--ascii") && strstr(r.out, "--no-color"));
 	CHECK(r.err[0] == '\0');
 }
 
@@ -155,6 +179,7 @@ int main(void)
 {
 	test_version();
 	test_interface();
+	test_display_options();
 	test_help();
 	test_dump_config();
 	test_check_config();

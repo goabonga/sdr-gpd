@@ -34,13 +34,17 @@ class UiTests(unittest.TestCase):
         with open(os.path.join(folder, "config.toml"), "w") as f:
             f.write(text)
 
-    def spawn(self, rows=24, columns=80, locale="C.UTF-8"):
+    def spawn(self, rows=24, columns=80, locale="C.UTF-8", args=(), env=None):
+        extra = env or {}
         pid, master = pty.fork()
         if pid == 0:
             fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", rows, columns, 0, 0))
             env = dict(os.environ, TERM="xterm-256color", LC_ALL=locale,
                        XDG_CONFIG_HOME=self.home.name)
-            os.execve(BINARY, [BINARY], env)
+            env.pop("NO_COLOR", None)
+            env.pop("CTUI_ASCII", None)
+            env.update(extra)
+            os.execve(BINARY, [BINARY, *args], env)
         self.addCleanup(self.reap, pid, master)
         return pid, master
 
@@ -121,6 +125,26 @@ class UiTests(unittest.TestCase):
         self.assertNotIn(BRAND, data)
         os.write(master, b"q")
         self.assertEqual(self.wait_exit(pid, master), 0)
+
+    def test_ascii_draws_the_ascii_tag_in_a_utf8_locale(self):
+        pid, master = self.spawn(args=["--ascii"])
+        data = self.read_until(master, b"sdr-gpd")
+        self.assertIn(b" (~) ", data)
+        self.assertNotIn(BRAND, data)
+        os.write(master, b"q")
+        self.assertEqual(self.wait_exit(pid, master), 0)
+
+    def colours(self, **spawn):
+        pid, master = self.spawn(**spawn)
+        data = self.read_until(master, VERSION)
+        os.write(master, b"q")
+        self.assertEqual(self.wait_exit(pid, master), 0)
+        return re.findall(rb"\x1b\[(?:[0-9;]*;)?[34](?:8;5;[0-9]+|[0-7])(?:;[0-9;]*)?m", data)
+
+    def test_no_color_and_the_variable_draw_without_colours(self):
+        self.assertTrue(self.colours())
+        self.assertFalse(self.colours(args=["--no-color"]))
+        self.assertFalse(self.colours(env={"NO_COLOR": "1"}))
 
     def test_requires_a_terminal(self):
         result = subprocess.run([BINARY], stdin=subprocess.DEVNULL, capture_output=True)
