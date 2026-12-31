@@ -308,6 +308,82 @@ class UiTests(unittest.TestCase):
         self.read_until(master, b"fake:0001  Fake dongle")
         self.quit(pid, master)
 
+    def receive(self, keys=b"\r", **spawn):
+        """Starts the interface and receives from a fake receiver."""
+        if self.daemon is None:
+            self.start_daemon()
+        pid, master = self.spawn(rows=30, columns=120, **spawn)
+        self.read_until(master, b"fake:0001  Fake dongle")
+        os.write(master, keys)
+        return pid, master
+
+    def test_enter_receives_from_the_receiver_under_the_cursor(self):
+        self.plug("0001 Fake dongle", "0002 Second dongle")
+        self.start_daemon()
+        pid, master = self.spawn(rows=30, columns=120)
+        data = self.read_until(master, b"under the cursor.")
+        self.assertIn(b"No receiver is in use. Enter receives from the one", data)
+        os.write(master, b"j\r")
+        data = self.read_until(master, b"gain automatic")
+        self.assertIn(b"Receiving from fake:0002: 100.000000 MHz, "
+                      b"2000000 samples per second, gain automatic", data)
+        self.assertIn(b"(in use)", data)
+        # The band received: its power in dBFS between its two edges.
+        data = self.read_until(master, b"101.000000 MHz")
+        self.assertIn(b"99.000000 MHz", data)
+        self.assertIn(b"dBFS", data)
+        self.assertIn(b"-120", data)
+        self.quit(pid, master)
+
+    def test_the_cursor_goes_back_up(self):
+        self.plug("0001 Fake dongle", "0002 Second dongle")
+        self.start_daemon()
+        pid, master = self.spawn(rows=30, columns=120)
+        self.read_until(master, b"under the cursor.")
+        os.write(master, b"jjk\r")
+        self.read_until(master, b"Receiving from fake:0001:")
+        self.quit(pid, master)
+
+    def test_release_gives_the_receiver_up(self):
+        pid, master = self.receive()
+        self.read_until(master, b"Receiving from fake:0001:")
+        os.write(master, b"u")
+        self.read_until(master, b"No receiver is in use.")
+        # Nothing to release any more: the key does nothing.
+        os.write(master, b"u")
+        self.assertTrue(self.still_running(pid, master))
+        self.quit(pid, master)
+
+    def test_says_why_a_receiver_was_lost(self):
+        self.plug("0001 Fake dongle", "0002 Second dongle")
+        self.start_daemon()
+        pid, master = self.receive()
+        self.read_until(master, b"Receiving from fake:0001:")
+        self.plug("0002 Second dongle")
+        self.read_until(master, b"Fake dongle stopped giving samples: No such device.\x1b")
+        self.quit(pid, master)
+
+    def test_says_what_the_daemon_refuses(self):
+        self.start_daemon()
+        pid, master = self.spawn(rows=30, columns=120)
+        self.read_until(master, b"fake:0001  Fake dongle")
+        # The receiver goes between what the interface last saw and Enter.
+        self.daemon.send_signal(19)
+        self.plug()
+        os.write(master, b"\r")
+        time.sleep(0.3)
+        self.daemon.send_signal(18)
+        self.read_until(master, b"cannot open fake:0001: no fake receiver 0001")
+        self.quit(pid, master)
+
+    def test_the_configuration_binds_select_and_release(self):
+        self.configure('[keybindings]\nselect = "s"\nrelease = "Backspace"\n')
+        pid, master = self.receive(keys=b"\rs")
+        self.read_until(master, b"Receiving from fake:0001:")
+        os.write(master, b"u\x7f")
+        self.read_until(master, b"No receiver is in use. s receives")
+        self.quit(pid, master)
+
     def test_the_keys_of_the_list_do_nothing_without_a_receiver(self):
         pid, master = self.spawn()
         self.read_until(master, b"sdr-daemon does not answer")

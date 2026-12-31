@@ -59,6 +59,8 @@ static void test_open(void)
 	CHECK(strcmp(help.view.groups[1].title, "Receivers") == 0);
 	CHECK(strcmp(help.view.groups[1].entries[0].keys, "Up / k") == 0);
 	CHECK(strcmp(help.view.groups[1].entries[1].keys, "Down / j") == 0);
+	CHECK(strcmp(help.view.groups[1].entries[2].keys, "Enter") == 0);
+	CHECK(strcmp(help.view.groups[1].entries[3].keys, "u") == 0);
 }
 
 static void test_closing_keys(void)
