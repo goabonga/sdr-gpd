@@ -16,6 +16,10 @@ LDLIBS  += $(CTUI_LIBS) $(JSON_LIBS)
 RTLSDR_CFLAGS = $(shell $(PKG_CONFIG) --cflags librtlsdr)
 RTLSDR_LIBS = $(shell $(PKG_CONFIG) --libs librtlsdr)
 CPPFLAGS += $(RTLSDR_CFLAGS)
+# libbladeRF receives from the bladeRF boards, in sdr-daemon alone.
+BLADERF_CFLAGS = $(shell $(PKG_CONFIG) --cflags libbladeRF)
+BLADERF_LIBS = $(shell $(PKG_CONFIG) --libs libbladeRF)
+CPPFLAGS += $(BLADERF_CFLAGS)
 # The C++ runtime of the toml11 bridge, for the programs linked by $(CC).
 CXXLIBS ?= -lstdc++
 CFLAGS  ?= -O2
@@ -37,7 +41,7 @@ LIB_OBJ := $(BUILD)/cli.o $(BUILD)/config.o $(BUILD)/help.o $(BUILD)/ui.o \
 CORE_OBJ := $(BUILD)/wire.o $(BUILD)/spectrum.o $(BUILD)/state.o $(BUILD)/socket.o
 # The modules of sdr-daemon alone.
 DAEMON_OBJ := $(BUILD)/capture.o $(BUILD)/devices.o $(BUILD)/fakeradio.o $(BUILD)/receiver.o $(BUILD)/server.o $(BUILD)/daemon.o \
-	$(BUILD)/radio_rtlsdr.o
+	$(BUILD)/radio_rtlsdr.o $(BUILD)/radio_bladerf.o
 LIB_OBJ += $(CORE_OBJ)
 # What the unit tests link besides their own sources.
 TEST_DEPS := src/config.c $(BUILD)/toml_bridge.o
