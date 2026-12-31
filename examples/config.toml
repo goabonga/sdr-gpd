@@ -14,6 +14,7 @@ gain = ["g"]
 gain_down = ["-"]
 gain_up = ["+", "="]
 auto_gain = ["a"]
+capture = ["c"]
 
 # xterm-256 indexes (-1 = terminal default), names or #RRGGBB strings
 [theme]

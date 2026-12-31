@@ -14,6 +14,20 @@ void sdr_gpd_format_frequency(uint64_t hertz, char *out, size_t cap)
 		 (unsigned long long)(hertz % MEGA));
 }
 
+void sdr_gpd_format_size(uint64_t bytes, char *out, size_t cap)
+{
+	double size = (double)bytes;
+
+	if (bytes < 1024)
+		snprintf(out, cap, "%llu B", (unsigned long long)bytes);
+	else if (bytes < 1048576)
+		snprintf(out, cap, "%.1f KiB", size / 1024);
+	else if (bytes < 1073741824)
+		snprintf(out, cap, "%.1f MiB", size / 1048576);
+	else
+		snprintf(out, cap, "%.2f GiB", size / 1073741824);
+}
+
 void sdr_gpd_format_gain(const struct sdr_gpd_tuning *tuning, char *out,
 			 size_t cap)
 {
