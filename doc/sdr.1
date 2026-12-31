@@ -44,6 +44,16 @@ band, \fB\-\fR and \fB+\fR the gain by 1 dB, and \fBa\fR leaves the gain to
 the receiver or takes it back. The receiver may tune to a value near the one
 asked: sdr shows the one it is tuned to.
 .PP
+\fBc\fR starts a capture of the samples the receiver gives, and stops it.
+sdr shows the size of the capture that runs, the size it stops at and its
+file, then the size of the last one and how it ended: stopped, at its size
+limit, for a disk nearly full, for a write error or with its receiver. The
+daemon makes the captures, as
+.BR sdr\-daemon (8)
+describes: one goes on when sdr quits, in the directory and within the
+limits of the daemon, and its frequency and sample rate cannot change, nor
+its receiver be released, before it is stopped.
+.PP
 It says so when the daemon does not answer, why, and when no receiver is
 plugged in; it keeps asking, so the daemon may be started and the receivers
 plugged in afterwards. It needs an interactive terminal.
@@ -88,6 +98,9 @@ Lower (\fB\-\fR) or raise the gain by 1 dB.
 .TP
 .B a
 Leave the gain to the receiver, or take it back.
+.TP
+.B c
+Start a capture, or stop it.
 .SH "OPTIONS"
 .TP
 \fB\-\-socket\fR \fIPATH\fR
@@ -128,7 +141,7 @@ sdr \-\-check\-config
 Binds each action (\fBhelp\fR, \fBquit\fR, \fBup\fR, \fBdown\fR,
 \fBselect\fR, \fBrelease\fR, \fBfrequency\fR, \fBfrequency_down\fR,
 \fBfrequency_up\fR, \fBrate\fR, \fBgain\fR, \fBgain_down\fR, \fBgain_up\fR,
-\fBauto_gain\fR) to a shortcut or to a list of up to four: a printable character (\fBq\fR, \fB?\fR), \fBCtrl+A\fR to
+\fBauto_gain\fR, \fBcapture\fR) to a shortcut or to a list of up to four: a printable character (\fBq\fR, \fB?\fR), \fBCtrl+A\fR to
 \fBCtrl+Z\fR, \fBF1\fR to \fBF24\fR, \fBUp\fR, \fBDown\fR, \fBLeft\fR,
 \fBRight\fR, \fBHome\fR, \fBEnd\fR, \fBPageUp\fR, \fBPageDown\fR,
 \fBEnter\fR, \fBTab\fR, \fBSpace\fR, \fBBackspace\fR or \fBDelete\fR.
