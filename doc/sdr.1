@@ -33,6 +33,12 @@ program or another receiver. A receiver in use is shared with the other
 users of the daemon: sdr shows the one in use whoever selected it. It says
 what the daemon refused and why a receiver was lost.
 .PP
+\fBw\fR shows, under the power of the band, how it changed over time: its
+last spectra, up to 64, the newest first, each frequency under itself, so
+that a signal that comes and goes is seen after it went. They start again
+when the frequency, the sample rate or the receiver changes. \fBw\fR again
+hides them.
+.PP
 \fBf\fR, \fBr\fR and \fBg\fR ask for the frequency of the centre of the
 band in MHz, for the sample rate, which is the width of the band, in samples
 per second, and for the gain in dB: a number within what the receiver
@@ -80,6 +86,9 @@ Receive from the receiver under the cursor.
 .TP
 .B u
 Release the receiver in use.
+.TP
+.B w
+Show the band over time, or hide it.
 .TP
 .B f
 Set the frequency.
@@ -141,7 +150,8 @@ sdr \-\-check\-config
 Binds each action (\fBhelp\fR, \fBquit\fR, \fBup\fR, \fBdown\fR,
 \fBselect\fR, \fBrelease\fR, \fBfrequency\fR, \fBfrequency_down\fR,
 \fBfrequency_up\fR, \fBrate\fR, \fBgain\fR, \fBgain_down\fR, \fBgain_up\fR,
-\fBauto_gain\fR, \fBcapture\fR) to a shortcut or to a list of up to four: a printable character (\fBq\fR, \fB?\fR), \fBCtrl+A\fR to
+\fBauto_gain\fR, \fBcapture\fR, \fBwaterfall\fR) to a shortcut or to a list
+of up to four: a printable character (\fBq\fR, \fB?\fR), \fBCtrl+A\fR to
 \fBCtrl+Z\fR, \fBF1\fR to \fBF24\fR, \fBUp\fR, \fBDown\fR, \fBLeft\fR,
 \fBRight\fR, \fBHome\fR, \fBEnd\fR, \fBPageUp\fR, \fBPageDown\fR,
 \fBEnter\fR, \fBTab\fR, \fBSpace\fR, \fBBackspace\fR or \fBDelete\fR.
