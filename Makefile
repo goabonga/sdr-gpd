@@ -10,7 +10,7 @@ CTUI_CFLAGS = $(shell $(PKG_CONFIG) --cflags "ctui >= 0.2.0")
 CTUI_LIBS = $(shell $(PKG_CONFIG) --libs "ctui >= 0.2.0")
 JSON_CFLAGS = $(shell $(PKG_CONFIG) --cflags json-c)
 JSON_LIBS = $(shell $(PKG_CONFIG) --libs json-c)
-CPPFLAGS += -D_POSIX_C_SOURCE=200809L $(CTUI_CFLAGS) $(JSON_CFLAGS)
+CPPFLAGS += -D_GNU_SOURCE $(CTUI_CFLAGS) $(JSON_CFLAGS)
 LDLIBS  += $(CTUI_LIBS) $(JSON_LIBS)
 # The C++ runtime of the toml11 bridge, for the programs linked by $(CC).
 CXXLIBS ?= -lstdc++
