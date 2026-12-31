@@ -12,8 +12,8 @@ samples to files, and `sdr`, a terminal interface. It only receives: nothing
 in it transmits, even with a board that can.
 
 `sdr` shows the receivers the daemon detected, as they are plugged in and
-unplugged, makes it receive from one of them and shows the power of the band
-it receives.
+unplugged, makes it receive from one of them, tunes it and shows the power of
+the band it receives.
 
 ## Requirements
 
@@ -53,6 +53,16 @@ highest, as it changes. `u` releases the receiver, for another program or
 another receiver. A receiver in use is shared with the other users of the
 daemon: sdr shows the one in use whoever selected it. It says what the
 daemon refused and why a receiver was lost.
+
+`f`, `r` and `g` ask for the frequency of the centre of the band in MHz, for
+the sample rate, which is the width of the band, in samples per second, and
+for the gain in dB: a number within what the receiver accepts, typed or
+stepped with `Up` and `Down` (`PageUp` and `PageDown` for ten steps), which
+`Enter` asks of the daemon and `Esc` gives up. A number the daemon refuses
+is said and can be corrected. `Left` and `Right` move the frequency by a
+tenth of the band, `-` and `+` the gain by 1 dB, and `a` leaves the gain to
+the receiver or takes it back. The receiver may tune to a value near the one
+asked: sdr shows the one it is tuned to.
 
 sdr exits with status 0 on success, 1 when the terminal is not
 interactive or cannot be initialised or when the configuration is invalid,
@@ -176,6 +186,14 @@ the daemon sees and why it cannot open one.
 | `Down`, `j` | move to the receiver below |
 | `Enter` | receive from the receiver under the cursor |
 | `u` | release the receiver in use |
+| `f` | set the frequency |
+| `Left` | go down a tenth of the band |
+| `Right` | go up a tenth of the band |
+| `r` | set the sample rate |
+| `g` | set the gain |
+| `-` | lower the gain by 1 dB |
+| `+`, `=` | raise the gain by 1 dB |
+| `a` | leave the gain to the receiver, or take it back |
 
 The keys can be changed in the [configuration](#configuration).
 
@@ -192,7 +210,8 @@ sdr --check-config                                 # validate the file
 ```
 
 `[keybindings]` binds each action (`help`, `quit`, `up`, `down`, `select`,
-`release`) to a shortcut or to a list of up to four: a printable character (`q`, `?`), `Ctrl+A` to `Ctrl+Z`, `F1`
+`release`, `frequency`, `frequency_down`, `frequency_up`, `rate`, `gain`,
+`gain_down`, `gain_up`, `auto_gain`) to a shortcut or to a list of up to four: a printable character (`q`, `?`), `Ctrl+A` to `Ctrl+Z`, `F1`
 to `F24`, `Up`, `Down`, `Left`, `Right`, `Home`, `End`, `PageUp`, `PageDown`,
 `Enter`, `Tab`, `Space`, `Backspace` or `Delete`. An empty list disables an
 action, except `quit`; a key cannot be bound to two actions.
