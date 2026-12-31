@@ -55,6 +55,10 @@ static void test_open(void)
 	CHECK(help.open);
 	CHECK(strcmp(help.view.title, "Keyboard shortcuts") == 0);
 	CHECK(ctui_helpview_lines(&help.view) > 0);
+	CHECK(help.view.group_count >= 2);
+	CHECK(strcmp(help.view.groups[1].title, "Receivers") == 0);
+	CHECK(strcmp(help.view.groups[1].entries[0].keys, "Up / k") == 0);
+	CHECK(strcmp(help.view.groups[1].entries[1].keys, "Down / j") == 0);
 }
 
 static void test_closing_keys(void)
