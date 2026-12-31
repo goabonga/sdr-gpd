@@ -62,6 +62,26 @@ static void test_version(void)
 	CHECK(r.err[0] == '\0');
 }
 
+static void test_interface(void)
+{
+	const char *args[] = {"sdr"};
+	run r = cli(1, args);
+
+	CHECK(r.status == -1);
+	CHECK(r.out[0] == '\0');
+	CHECK(r.err[0] == '\0');
+}
+
+static void test_help(void)
+{
+	const char *args[] = {"sdr", "--help"};
+	run r = cli(2, args);
+
+	CHECK(r.status == 0);
+	CHECK(strncmp(r.out, "Usage: sdr", 10) == 0);
+	CHECK(r.err[0] == '\0');
+}
+
 static void test_invalid_arguments(void)
 {
 	const char *unknown[] = {"sdr", "--unknown"};
@@ -79,6 +99,8 @@ static void test_invalid_arguments(void)
 int main(void)
 {
 	test_version();
+	test_interface();
+	test_help();
 	test_invalid_arguments();
 	if (failures) {
 		fprintf(stderr, "%d check(s) failed\n", failures);
