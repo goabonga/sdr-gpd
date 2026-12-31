@@ -12,7 +12,8 @@ samples to files, and `sdr`, a terminal interface. It only receives: nothing
 in it transmits, even with a board that can.
 
 `sdr` shows the receivers the daemon detected, as they are plugged in and
-unplugged.
+unplugged, makes it receive from one of them and shows the power of the band
+it receives.
 
 ## Requirements
 
@@ -43,6 +44,15 @@ when the variable is not set, and lists each with its id, made of its kind and i
 (`rtlsdr:00000001`), and its name. It says so when the daemon does not
 answer, why, and when no receiver is plugged in; it keeps asking, so the
 daemon may be started and the receivers plugged in afterwards.
+
+`Enter` makes the daemon receive from the receiver under the cursor: sdr
+then shows the frequency, the sample rate and the gain it is tuned to, and
+the power of the band it receives, in dBFS (0 being the strongest signal the
+receiver can measure) over the frequency, from the lowest of the band to the
+highest, as it changes. `u` releases the receiver, for another program or
+another receiver. A receiver in use is shared with the other users of the
+daemon: sdr shows the one in use whoever selected it. It says what the
+daemon refused and why a receiver was lost.
 
 sdr exits with status 0 on success, 1 when the terminal is not
 interactive or cannot be initialised or when the configuration is invalid,
@@ -164,6 +174,8 @@ the daemon sees and why it cannot open one.
 | `q`, `Ctrl+Q` | quit |
 | `Up`, `k` | move to the receiver above |
 | `Down`, `j` | move to the receiver below |
+| `Enter` | receive from the receiver under the cursor |
+| `u` | release the receiver in use |
 
 The keys can be changed in the [configuration](#configuration).
 
@@ -179,8 +191,8 @@ sdr --dump-config > ~/.config/sdr-gpd/config.toml   # start from the defaults
 sdr --check-config                                 # validate the file
 ```
 
-`[keybindings]` binds each action (`help`, `quit`, `up`, `down`) to a shortcut
-or to a list of up to four: a printable character (`q`, `?`), `Ctrl+A` to `Ctrl+Z`, `F1`
+`[keybindings]` binds each action (`help`, `quit`, `up`, `down`, `select`,
+`release`) to a shortcut or to a list of up to four: a printable character (`q`, `?`), `Ctrl+A` to `Ctrl+Z`, `F1`
 to `F24`, `Up`, `Down`, `Left`, `Right`, `Home`, `End`, `PageUp`, `PageDown`,
 `Enter`, `Tab`, `Space`, `Backspace` or `Delete`. An empty list disables an
 action, except `quit`; a key cannot be bound to two actions.
