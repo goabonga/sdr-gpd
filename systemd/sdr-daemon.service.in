@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Chris <goabonga@pm.me>
+
+[Unit]
+Description=sdr-gpd daemon: detects the RTL-SDR and bladeRF receivers and receives from them for sdr
+Documentation=man:sdr-daemon(8) https://github.com/goabonga/sdr-gpd
+
+[Service]
+Type=simple
+ExecStart=@BINDIR@/sdr-daemon --socket /run/sdr-gpd/sdr-daemon.sock --captures /var/lib/sdr-gpd/captures
+# The daemon has no privilege: it opens the receivers as a member of the
+# groups udev gives them to, rtlsdr for the dongles and sdr-gpd for the
+# boards (see sysusers.d and udev/rules.d).
+User=sdr-gpd
+Group=sdr-gpd
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+# Of the devices, the USB ones alone.
+DevicePolicy=closed
+DeviceAllow=char-usb_device rw
+# libbladeRF loads the FPGA image of a board that has none; Arch Linux
+# installs the images where it does not look by itself.
+Environment=BLADERF_SEARCH_DIR=/usr/share/bladerf/fpga
+# The socket is created with the permissions 0660 and the captures with
+# 0640: the members of the group sdr-gpd may ask the daemon and read what it
+# captured.
+RuntimeDirectory=sdr-gpd
+RuntimeDirectoryMode=0750
+StateDirectory=sdr-gpd
+StateDirectoryMode=0750
+UMask=0027
+Restart=on-failure
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+# AF_NETLINK: udev says when a USB device is plugged in or unplugged.
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target
