@@ -53,7 +53,9 @@ int sdr_gpd_cli(int argc, char **argv, FILE *out, FILE *err,
 	    (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0)) {
 		fputs(usage, out);
 		fputs("\nA terminal application for software-defined "
-		      "radio: shows the receivers sdr-daemon detected.\n\n"
+		      "radio: shows the receivers sdr-daemon detected, tunes "
+		      "the one\nit is told to receive from, shows the power of "
+		      "its band and captures it.\n\n"
 		      "  --socket PATH  ask the daemon listening on PATH\n"
 		      "  --ascii        use ASCII characters only\n"
 		      "  --no-color     do not use colours (as NO_COLOR "
