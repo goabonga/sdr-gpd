@@ -32,6 +32,11 @@ make test
 uv tool run multicz validate --strict
 ```
 
+## Documentation
+
+A change users can see is described in `README.md` and in the manual page
+`doc/sdr.1`, each in a `docs` commit after the code and its tests.
+
 ## Commit messages
 
 Commit messages MUST follow

@@ -14,7 +14,8 @@ make
 ```
 
 `make install` installs the binary under `$(PREFIX)/bin` (default
-`/usr/local`), honouring `DESTDIR`.
+`/usr/local`) and the manual page under `$(PREFIX)/share/man/man1`, honouring
+`DESTDIR`; `man ./doc/sdr.1` reads it from the sources.
 
 `make help` lists the targets and the build options.
 
@@ -26,6 +27,7 @@ make test
 
 The unit tests run with AddressSanitizer and UndefinedBehaviorSanitizer;
 pass `SANITIZE=` to disable them on platforms that reject them.
+`make test` also stages `make install` and checks the manual page.
 
 ## Code quality
 
