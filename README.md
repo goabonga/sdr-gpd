@@ -12,8 +12,8 @@ samples to files, and `sdr`, a terminal interface. It only receives: nothing
 in it transmits, even with a board that can.
 
 `sdr` shows the receivers the daemon detected, as they are plugged in and
-unplugged, makes it receive from one of them, tunes it and shows the power of
-the band it receives.
+unplugged, makes it receive from one of them, tunes it, shows the power of
+the band it receives and captures its samples to a file.
 
 ## Requirements
 
@@ -63,6 +63,14 @@ is said and can be corrected. `Left` and `Right` move the frequency by a
 tenth of the band, `-` and `+` the gain by 1 dB, and `a` leaves the gain to
 the receiver or takes it back. The receiver may tune to a value near the one
 asked: sdr shows the one it is tuned to.
+
+`c` starts a capture of the samples the receiver gives, and stops it. sdr
+shows the size of the capture that runs, the size it stops at and its file,
+then the size of the last one and how it ended: stopped, at its size limit,
+for a disk nearly full, for a write error or with its receiver. The daemon
+makes the [captures](#captures): one goes on when sdr quits, in the
+directory and within the limits of the daemon, and its frequency and sample
+rate cannot change, nor its receiver be released, before it is stopped.
 
 sdr exits with status 0 on success, 1 when the terminal is not
 interactive or cannot be initialised or when the configuration is invalid,
@@ -194,6 +202,7 @@ the daemon sees and why it cannot open one.
 | `-` | lower the gain by 1 dB |
 | `+`, `=` | raise the gain by 1 dB |
 | `a` | leave the gain to the receiver, or take it back |
+| `c` | start a capture, or stop it |
 
 The keys can be changed in the [configuration](#configuration).
 
@@ -211,7 +220,8 @@ sdr --check-config                                 # validate the file
 
 `[keybindings]` binds each action (`help`, `quit`, `up`, `down`, `select`,
 `release`, `frequency`, `frequency_down`, `frequency_up`, `rate`, `gain`,
-`gain_down`, `gain_up`, `auto_gain`) to a shortcut or to a list of up to four: a printable character (`q`, `?`), `Ctrl+A` to `Ctrl+Z`, `F1`
+`gain_down`, `gain_up`, `auto_gain`, `capture`) to a shortcut or to a list of
+up to four: a printable character (`q`, `?`), `Ctrl+A` to `Ctrl+Z`, `F1`
 to `F24`, `Up`, `Down`, `Left`, `Right`, `Home`, `End`, `PageUp`, `PageDown`,
 `Enter`, `Tab`, `Space`, `Backspace` or `Delete`. An empty list disables an
 action, except `quit`; a key cannot be bound to two actions.
