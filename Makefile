@@ -131,9 +131,9 @@ $(BUILD)/test_daemon: tests/test_daemon.c src/daemon.c src/devices.c src/state.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) -g -fno-pie -no-pie $(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all) \
 		$(LDFLAGS) -o $@ tests/test_daemon.c src/daemon.c src/devices.c src/state.c src/wire.c src/receiver.c src/capture.c src/fakeradio.c src/spectrum.c -pthread -lm
 
-$(BUILD)/test_radios: tests/test_radios.c src/radio_rtlsdr.c $(HEADERS) $(wildcard tests/*.h) | $(BUILD)
+$(BUILD)/test_radios: tests/test_radios.c src/radio_rtlsdr.c src/radio_bladerf.c $(HEADERS) $(wildcard tests/*.h) | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -g -fno-pie -no-pie $(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all) \
-		$(LDFLAGS) -o $@ tests/test_radios.c src/radio_rtlsdr.c $(RTLSDR_LIBS) -lm
+		$(LDFLAGS) -o $@ tests/test_radios.c src/radio_rtlsdr.c src/radio_bladerf.c $(RTLSDR_LIBS) $(BLADERF_LIBS) -lm
 
 format: ## Format the sources with clang-format.
 	clang-format -i $(SOURCES)
