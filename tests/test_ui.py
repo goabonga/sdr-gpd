@@ -609,6 +609,23 @@ class UiTests(unittest.TestCase):
         self.assertFalse(os.path.exists(self.captures) and self.recordings())
         self.quit(pid, master)
 
+    def test_w_shows_the_band_over_time_and_hides_it(self):
+        # Without colours a level is a character, from "." to "@".
+        pid, master = self.receive(args=["--ascii", "--no-color"])
+        self.read_until(master, b"100.000000 MHz")
+        self.assertNotIn(b"..::==**##@@", self.drain(master, 0.5))
+        os.write(master, b"w")
+        data = self.shown(master, b"..::==**##@@")
+        # The carrier of the fake receiver stands out of the noise, row
+        # after row.
+        rows = re.findall(rb"\.{20,}[*#@]+\.{20,}", data)
+        self.assertGreaterEqual(len(rows), 2)
+        os.write(master, b"w")
+        time.sleep(0.3)
+        self.drain(master, 0.2)
+        self.assertNotIn(b"..::==**##@@", self.drain(master, 0.5))
+        self.quit(pid, master)
+
     def test_the_keys_of_the_list_do_nothing_without_a_receiver(self):
         pid, master = self.spawn()
         self.read_until(master, b"sdr-daemon does not answer")

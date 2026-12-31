@@ -76,6 +76,7 @@ static void test_defaults(void)
 	CHECK(sdr_gpd_config_action(&c, '=') == SDR_GPD_ACT_GAIN_UP);
 	CHECK(sdr_gpd_config_action(&c, 'a') == SDR_GPD_ACT_AUTO_GAIN);
 	CHECK(sdr_gpd_config_action(&c, 'c') == SDR_GPD_ACT_CAPTURE);
+	CHECK(sdr_gpd_config_action(&c, 'w') == SDR_GPD_ACT_WATERFALL);
 	CHECK(sdr_gpd_config_action(&c, 'Z') == SDR_GPD_ACT_COUNT);
 	CHECK(strcmp(c.bindings[SDR_GPD_ACT_HELP].label, "F1 / ?") == 0);
 	CHECK(strcmp(c.bindings[SDR_GPD_ACT_QUIT].label, "q / Ctrl+Q") == 0);
