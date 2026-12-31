@@ -10,10 +10,12 @@ static sdr_gpd_config defaults;
 static ctui_help_entry general[3];
 static ctui_help_entry receivers[4];
 static ctui_help_entry tuning[8];
+static ctui_help_entry capture[1];
 static const ctui_help_group groups[] = {
     {"General", general, COUNT(general)},
     {"Receivers", receivers, COUNT(receivers)},
     {"Tuning", tuning, COUNT(tuning)},
+    {"Capture", capture, COUNT(capture)},
 };
 
 static const struct {
@@ -65,6 +67,8 @@ void sdr_gpd_help_open(sdr_gpd_help *help)
 	for (size_t i = 0; i < COUNT(tuning); i++)
 		tuning[i] = (ctui_help_entry){
 		    c->bindings[tunings[i].action].label, tunings[i].text};
+	capture[0] = (ctui_help_entry){c->bindings[SDR_GPD_ACT_CAPTURE].label,
+				       "Start a capture, or stop it"};
 	ctui_helpview_init(&help->view, groups, COUNT(groups));
 	help->view.title = "Keyboard shortcuts";
 	help->open = true;

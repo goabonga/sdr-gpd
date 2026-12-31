@@ -218,6 +218,20 @@ static void retune(app *a, sdr_gpd_action action)
 	tune(a, &tuning);
 }
 
+/* Starts a capture of what the receiver in use gives, or stops the one
+ * that runs. */
+static void toggle_capture(app *a)
+{
+	static struct sdr_gpd_state state;
+
+	if (!receiving(a))
+		return;
+	asked(
+	    a,
+	    sdr_gpd_client_capture(a->socket, !a->state.capture.active, &state),
+	    &state);
+}
+
 /* Opens the dialog that asks for a number of the tuning. */
 static void ask_tuning(app *a, sdr_gpd_tune_field field)
 {
@@ -319,6 +333,33 @@ static void draw_spectrum(const app *a, int y, int rows)
 	ctui_linechart_draw(&chart, y, 1, COLS - 2, rows);
 }
 
+/* The capture that runs, or how the last one ended, and its file under
+ * it, in at most rows rows from row y; returns the rows it took. */
+static int draw_capture(const app *a, int y, int rows)
+{
+	const struct sdr_gpd_capture_state *capture = &a->state.capture;
+	char line[160], path[SDR_GPD_PATH_MAX], size[32], limit[32];
+
+	if (!capture->path[0] || rows < 1)
+		return 0;
+	sdr_gpd_format_size(capture->bytes, size, sizeof(size));
+	sdr_gpd_format_size(capture->limit, limit, sizeof(limit));
+	if (capture->active)
+		snprintf(line, sizeof(line), "Capturing: %s of at most %s, in",
+			 size, limit);
+	else
+		snprintf(line, sizeof(line), "Captured %s (%s) in", size,
+			 sdr_gpd_capture_end_name(capture->end));
+	ctui_put(y, 2, COLS - 4, line,
+		 capture->active ? ctui_attr(CTUI_PAIR_ERROR, true)
+				 : ctui_attr(CTUI_PAIR_MUTED, false));
+	if (rows < 2)
+		return 1;
+	ctui_sanitize(path, sizeof(path), capture->path, ctui_theme_unicode());
+	ctui_put(y + 1, 2, COLS - 4, path, ctui_attr(CTUI_PAIR_MUTED, false));
+	return 2;
+}
+
 /* The receiver in use and what it receives, from row y. */
 static void draw_receiver(const app *a, int y)
 {
@@ -329,6 +370,7 @@ static void draw_receiver(const app *a, int y)
 	if (y >= bottom)
 		return;
 	if (!receiver->id[0]) {
+		draw_capture(a, y + 1, bottom - y - 1);
 		if (receiver->error) {
 			ctui_sanitize(name, sizeof(name), receiver->message,
 				      ctui_theme_unicode());
@@ -354,6 +396,7 @@ static void draw_receiver(const app *a, int y)
 		 "Receiving from %s: %s, %lu samples per second, gain %s", name,
 		 frequency, (unsigned long)receiver->tuning.rate, gain);
 	ctui_put(y, 2, COLS - 4, line, ctui_attr(CTUI_PAIR_HEADING, true));
+	y += draw_capture(a, y + 1, bottom - y - 1);
 	draw_spectrum(a, y + 1, bottom - y - 1);
 }
 
@@ -440,6 +483,9 @@ static bool act(app *a, int key)
 		break;
 	case SDR_GPD_ACT_RELEASE:
 		release_device(a);
+		break;
+	case SDR_GPD_ACT_CAPTURE:
+		toggle_capture(a);
 		break;
 	case SDR_GPD_ACT_FREQUENCY:
 		ask_tuning(a, SDR_GPD_TUNE_FREQUENCY);

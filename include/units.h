@@ -12,6 +12,10 @@
 /* A frequency in megahertz, to the hertz: "100.200000 MHz". */
 void sdr_gpd_format_frequency(uint64_t hertz, char *out, size_t cap);
 
+/* A size in bytes, in the binary unit that reads best: "512 B",
+ * "12.3 MiB", "1.50 GiB". */
+void sdr_gpd_format_size(uint64_t bytes, char *out, size_t cap);
+
 /* The gain of a tuning: "automatic", or "20.0 dB". */
 void sdr_gpd_format_gain(const struct sdr_gpd_tuning *tuning, char *out,
 			 size_t cap);
