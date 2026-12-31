@@ -43,8 +43,9 @@ format-check: ## Check the formatting without modifying files.
 lint: ## Analyse the sources with clang-tidy.
 	clang-tidy --quiet $(filter %.c,$(SOURCES)) -- -std=c11 -Iinclude
 
-install: all ## Install sdr under PREFIX, honouring DESTDIR.
+install: all ## Install sdr and its manual page under PREFIX, honouring DESTDIR.
 	install -Dm755 $(BUILD)/sdr $(DESTDIR)$(PREFIX)/bin/sdr
+	install -Dm644 doc/sdr.1 $(DESTDIR)$(PREFIX)/share/man/man1/sdr.1
 
 clean: ## Remove build artifacts.
 	rm -rf $(BUILD)
