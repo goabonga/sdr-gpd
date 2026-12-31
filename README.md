@@ -26,7 +26,7 @@ unplugged.
 ## Usage
 
 ```bash
-sdr [--ascii] [--no-color]
+sdr [--socket PATH] [--ascii] [--no-color]
 sdr --help
 sdr --version
 sdr --dump-config
@@ -38,8 +38,8 @@ other ones; `--no-color` runs it without colours, as the `NO_COLOR`
 environment variable does.
 
 sdr asks `sdr-daemon` for the receivers of the machine on the socket
-`$SDR_GPD_SOCKET`, or `/run/sdr-gpd/sdr-daemon.sock` when the variable is not
-set, and lists each with its id, made of its kind and its serial number
+`--socket` names, else `$SDR_GPD_SOCKET`, or `/run/sdr-gpd/sdr-daemon.sock`
+when the variable is not set, and lists each with its id, made of its kind and its serial number
 (`rtlsdr:00000001`), and its name. It says so when the daemon does not
 answer, why, and when no receiver is plugged in; it keeps asking, so the
 daemon may be started and the receivers plugged in afterwards.
