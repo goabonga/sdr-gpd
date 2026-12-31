@@ -20,6 +20,11 @@ cd sdr-gpd
 make
 ```
 
+The `ci` and `release` workflows install the version of ctui published on the
+AUR, building its package with `makepkg`. Set the repository variable
+`CTUI_TAG` (for example `v0.2.0`) to pin another tag: it is installed from the
+upstream sources, unless the AUR publishes exactly that version.
+
 ## Quality gates
 
 Before pushing, make sure your code passes the same gates the `ci` workflow
