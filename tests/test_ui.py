@@ -17,6 +17,7 @@ import time
 import unittest
 
 BINARY = os.path.abspath(sys.argv.pop(1)) if len(sys.argv) > 1 else "build/sdr"
+BRAND = "\U000f043b".encode()  # the radio tower of the Nerd Fonts
 
 
 class UiTests(unittest.TestCase):
@@ -30,11 +31,11 @@ class UiTests(unittest.TestCase):
         with open(os.path.join(folder, "config.toml"), "w") as f:
             f.write(text)
 
-    def spawn(self, rows=24, columns=80):
+    def spawn(self, rows=24, columns=80, locale="C.UTF-8"):
         pid, master = pty.fork()
         if pid == 0:
             fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", rows, columns, 0, 0))
-            env = dict(os.environ, TERM="xterm-256color", LC_ALL="C.UTF-8",
+            env = dict(os.environ, TERM="xterm-256color", LC_ALL=locale,
                        XDG_CONFIG_HOME=self.home.name)
             os.execve(BINARY, [BINARY], env)
         self.addCleanup(self.reap, pid, master)
@@ -90,6 +91,22 @@ class UiTests(unittest.TestCase):
         pid, master = self.spawn()
         self.read_until(master, b"sdr-gpd")
         os.write(master, b"\x11")
+        self.assertEqual(self.wait_exit(pid, master), 0)
+
+    def test_the_header_starts_with_the_brand_icon(self):
+        pid, master = self.spawn()
+        data = self.read_until(master, b"sdr-gpd")
+        self.assertIn(b" " + BRAND + b" ", data)
+        self.assertNotIn(b"(~)", data)
+        os.write(master, b"q")
+        self.assertEqual(self.wait_exit(pid, master), 0)
+
+    def test_the_brand_is_an_ascii_tag_outside_utf8(self):
+        pid, master = self.spawn(locale="C")
+        data = self.read_until(master, b"sdr-gpd")
+        self.assertIn(b" (~) ", data)
+        self.assertNotIn(BRAND, data)
+        os.write(master, b"q")
         self.assertEqual(self.wait_exit(pid, master), 0)
 
     def test_requires_a_terminal(self):
