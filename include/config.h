@@ -16,6 +16,8 @@ typedef enum sdr_gpd_action {
 	SDR_GPD_ACT_QUIT,
 	SDR_GPD_ACT_UP,
 	SDR_GPD_ACT_DOWN,
+	SDR_GPD_ACT_SELECT,
+	SDR_GPD_ACT_RELEASE,
 	SDR_GPD_ACT_COUNT
 } sdr_gpd_action;
 

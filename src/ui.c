@@ -5,8 +5,10 @@
 #include "config.h"
 #include "help.h"
 #include "sdr-gpd.h"
+#include "units.h"
 
 #include <ctui/frame.h>
+#include <ctui/linechart.h>
 #include <ctui/list.h>
 #include <ctui/statusbar.h>
 #include <ctui/tabbar.h>
@@ -26,6 +28,9 @@
 #define TICK_MS 100
 /* The receivers shown at once; the list scrolls past them. */
 #define DEVICE_ROWS 4
+/* The levels the spectrum is drawn between, in dBFS. */
+#define LEVEL_MIN (-120.0)
+#define LEVEL_MAX 0.0
 
 typedef struct app {
 	const sdr_gpd_config *config;
@@ -41,6 +46,8 @@ typedef struct app {
 	char labels[SDR_GPD_DEVICES_MAX][256];
 	/* The id of the receiver the cursor is on. */
 	char cursor[SDR_GPD_ID_MAX];
+	/* Why the daemon did not do what was last asked, "" when it did. */
+	char notice[160];
 } app;
 
 /* The brand on green and its divider into the bar. */
@@ -73,8 +80,11 @@ static void list_devices(app *a)
 	for (size_t i = 0; i < state->device_count; i++) {
 		char label[256];
 
-		snprintf(label, sizeof(label), "%s  %s", state->devices[i].id,
-			 state->devices[i].name);
+		snprintf(label, sizeof(label), "%s  %s%s", state->devices[i].id,
+			 state->devices[i].name,
+			 strcmp(state->devices[i].id, state->receiver.id) == 0
+			     ? "  (in use)"
+			     : "");
 		ctui_sanitize(a->labels[i], sizeof(a->labels[i]), label,
 			      ctui_theme_unicode());
 		a->items[i] = (ctui_list_item){.text = a->labels[i]};
@@ -102,11 +112,53 @@ static void took(app *a, int error, const struct sdr_gpd_state *state)
 	list_devices(a);
 }
 
+/* As many levels as the spectrum has dots across the terminal. */
+static uint32_t spectrum_bins(void)
+{
+	int dots = 2 * (COLS - 10);
+
+	if (dots < 16)
+		dots = 16;
+	return dots > SDR_GPD_FFT_SIZE ? SDR_GPD_FFT_SIZE : (uint32_t)dots;
+}
+
 static void fetch(app *a)
 {
 	static struct sdr_gpd_state state;
 
-	took(a, sdr_gpd_client_fetch(a->socket, 1, &state), &state);
+	took(a, sdr_gpd_client_fetch(a->socket, spectrum_bins(), &state),
+	     &state);
+}
+
+/* Takes the answer to something a user asked: what the daemon refused is
+ * kept to be shown. */
+static void asked(app *a, int error, const struct sdr_gpd_state *state)
+{
+	took(a, error, state);
+	a->notice[0] = '\0';
+	if (!error && state->result)
+		snprintf(a->notice, sizeof(a->notice), "%s",
+			 state->result_message);
+}
+
+/* Receives from the receiver under the cursor. */
+static void select_device(app *a)
+{
+	static struct sdr_gpd_state state;
+
+	if (!a->have_state || !a->cursor[0] ||
+	    strcmp(a->cursor, a->state.receiver.id) == 0)
+		return;
+	asked(a, sdr_gpd_client_select(a->socket, a->cursor, &state), &state);
+}
+
+static void release_device(app *a)
+{
+	static struct sdr_gpd_state state;
+
+	if (!a->have_state || !a->state.receiver.id[0])
+		return;
+	asked(a, sdr_gpd_client_select(a->socket, "", &state), &state);
 }
 
 /* Moves the cursor of the receivers by one, up or down. */
@@ -163,6 +215,73 @@ static int draw_devices(app *a, int y)
 	return y + rows + 2;
 }
 
+/* The power of the band in rows rows from row y. */
+static void draw_spectrum(const app *a, int y, int rows)
+{
+	const struct sdr_gpd_state *state = &a->state;
+	const ctui_series series = {.name = "dBFS",
+				    .values = state->levels,
+				    .count = state->level_count,
+				    .color = CTUI_ICON_CYAN};
+	char low[32], high[32];
+	const char *const edges[] = {low, high};
+	uint64_t from, to;
+	ctui_linechart chart;
+
+	if (rows < 3 || COLS < 12 || !state->level_count)
+		return;
+	sdr_gpd_band_edges(&state->receiver.tuning, &from, &to);
+	sdr_gpd_format_frequency(from, low, sizeof(low));
+	sdr_gpd_format_frequency(to, high, sizeof(high));
+	ctui_linechart_init(&chart, &series, 1);
+	chart.legend = false;
+	chart.fixed = true;
+	chart.min = LEVEL_MIN;
+	chart.max = LEVEL_MAX;
+	chart.y_title = "dBFS";
+	chart.x_labels = edges;
+	chart.x_label_count = 2;
+	ctui_linechart_draw(&chart, y, 1, COLS - 2, rows);
+}
+
+/* The receiver in use and what it receives, from row y. */
+static void draw_receiver(const app *a, int y)
+{
+	const struct sdr_gpd_receiver_state *receiver = &a->state.receiver;
+	char line[512], frequency[32], gain[32], name[256];
+	int bottom = LINES - 1;
+
+	if (y >= bottom)
+		return;
+	if (!receiver->id[0]) {
+		if (receiver->error) {
+			ctui_sanitize(name, sizeof(name), receiver->message,
+				      ctui_theme_unicode());
+			snprintf(line, sizeof(line), "%s.", name);
+			ctui_put(y, 2, COLS - 4, line,
+				 ctui_attr(CTUI_PAIR_ERROR, false));
+		} else if (a->state.device_count) {
+			snprintf(
+			    line, sizeof(line),
+			    "No receiver is in use. %s receives from the one "
+			    "under the cursor.",
+			    a->config->bindings[SDR_GPD_ACT_SELECT].label);
+			ctui_put(y, 2, COLS - 4, line,
+				 ctui_attr(CTUI_PAIR_MUTED, false));
+		}
+		return;
+	}
+	sdr_gpd_format_frequency(receiver->tuning.frequency, frequency,
+				 sizeof(frequency));
+	sdr_gpd_format_gain(&receiver->tuning, gain, sizeof(gain));
+	ctui_sanitize(name, sizeof(name), receiver->id, ctui_theme_unicode());
+	snprintf(line, sizeof(line),
+		 "Receiving from %s: %s, %lu samples per second, gain %s", name,
+		 frequency, (unsigned long)receiver->tuning.rate, gain);
+	ctui_put(y, 2, COLS - 4, line, ctui_attr(CTUI_PAIR_HEADING, true));
+	draw_spectrum(a, y + 1, bottom - y - 1);
+}
+
 static void draw_body(app *a)
 {
 	if (body_rows() < 2)
@@ -172,7 +291,7 @@ static void draw_body(app *a)
 			draw_no_daemon(a);
 		return;
 	}
-	draw_devices(a, 1);
+	draw_receiver(a, draw_devices(a, 1));
 }
 
 static void draw(app *a)
@@ -190,6 +309,9 @@ static void draw(app *a)
 		/* The interface shows what the daemon last said. */
 		snprintf(notice, sizeof(notice), "sdr-daemon: %s",
 			 strerror(a->error));
+		left[count++] = (ctui_segment){notice, CTUI_TONE_BAD, false};
+	} else if (a->notice[0]) {
+		ctui_sanitize(notice, sizeof(notice), a->notice, unicode);
 		left[count++] = (ctui_segment){notice, CTUI_TONE_BAD, false};
 	}
 	ctui_style_begin(&a->config->style);
@@ -230,6 +352,12 @@ static bool act(app *a, int key)
 		break;
 	case SDR_GPD_ACT_DOWN:
 		step(a, KEY_DOWN);
+		break;
+	case SDR_GPD_ACT_SELECT:
+		select_device(a);
+		break;
+	case SDR_GPD_ACT_RELEASE:
+		release_device(a);
 		break;
 	default:
 		break;

@@ -43,7 +43,7 @@ LIB_OBJ := $(BUILD)/cli.o $(BUILD)/config.o $(BUILD)/help.o $(BUILD)/ui.o \
 	$(BUILD)/toml_bridge.o
 # The modules sdr and sdr-daemon share.
 CORE_OBJ := $(BUILD)/wire.o $(BUILD)/spectrum.o $(BUILD)/state.o $(BUILD)/socket.o $(BUILD)/options.o \
-	$(BUILD)/client.o
+	$(BUILD)/client.o $(BUILD)/units.o
 # The modules of sdr-daemon alone.
 DAEMON_OBJ := $(BUILD)/capture.o $(BUILD)/devices.o $(BUILD)/fakeradio.o $(BUILD)/receiver.o $(BUILD)/server.o $(BUILD)/daemon.o \
 	$(BUILD)/radio_rtlsdr.o $(BUILD)/radio_bladerf.o $(BUILD)/hotplug.o

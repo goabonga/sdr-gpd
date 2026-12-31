@@ -25,6 +25,8 @@ static const action_spec actions[SDR_GPD_ACT_COUNT] = {
     [SDR_GPD_ACT_QUIT] = {"quit", {"q", "Ctrl+Q"}},
     [SDR_GPD_ACT_UP] = {"up", {"Up", "k"}},
     [SDR_GPD_ACT_DOWN] = {"down", {"Down", "j"}},
+    [SDR_GPD_ACT_SELECT] = {"select", {"Enter"}},
+    [SDR_GPD_ACT_RELEASE] = {"release", {"u"}},
 };
 
 static int normalize(int key)
