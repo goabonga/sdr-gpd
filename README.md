@@ -40,10 +40,11 @@ environment variable does.
 
 sdr asks `sdr-daemon` for the receivers of the machine on the socket
 `--socket` names, else `$SDR_GPD_SOCKET`, or `/run/sdr-gpd/sdr-daemon.sock`
-when the variable is not set, and lists each with its id, made of its kind and its serial number
-(`rtlsdr:00000001`), and its name. It says so when the daemon does not
-answer, why, and when no receiver is plugged in; it keeps asking, so the
-daemon may be started and the receivers plugged in afterwards.
+when the variable is not set, and lists each with its id, made of its kind
+and its serial number (`rtlsdr:00000001`), and its name. It says so when the
+daemon does not answer, why, and when no receiver is plugged in; it keeps
+asking, so the daemon may be started and the receivers plugged in
+afterwards.
 
 `Enter` makes the daemon receive from the receiver under the cursor: sdr
 then shows the frequency, the sample rate and the gain it is tuned to, and
