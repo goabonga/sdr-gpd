@@ -111,6 +111,43 @@ samples per second fills 4 MB a second, and the default limit of 1024 MiB in
 about four and a half minutes; a bladeRF fills twice as much at the same
 rate.
 
+### The service
+
+`make install` also installs `sdr-daemon.service`, the system user `sdr-gpd`
+it runs as, with no privilege, and the udev rules that give the bladeRF
+boards to the group `sdr-gpd`. The user is a member of the group `rtlsdr`,
+to which the rules of the rtl-sdr package give the RTL-SDR dongles. Create
+the user, load the rules, then start the daemon now and at every boot:
+
+```bash
+sudo systemd-sysusers
+sudo udevadm control --reload
+sudo systemctl enable --now sdr-daemon.service
+```
+
+A receiver that was plugged in before the rules were loaded must be
+unplugged and plugged in again. The socket and the captures belong to the
+group `sdr-gpd`: add the users who run `sdr` to it, then log in again.
+
+```bash
+sudo usermod -aG sdr-gpd "$USER"
+```
+
+The captures of the service are in `/var/lib/sdr-gpd/captures`. To change
+their limits or the idle time, give the daemon other options with a drop-in,
+`sudo systemctl edit sdr-daemon.service`:
+
+```ini
+[Service]
+ExecStart=
+ExecStart=/usr/bin/sdr-daemon --socket /run/sdr-gpd/sdr-daemon.sock --captures /var/lib/sdr-gpd/captures --capture-limit 4096 --idle 0
+```
+
+A bladeRF whose FPGA is not loaded needs its image: the service makes
+libbladeRF look for it in `/usr/share/bladerf/fpga`, where Arch Linux
+installs the images. `journalctl -u sdr-daemon.service` shows which devices
+the daemon sees and why it cannot open one.
+
 ## Keys
 
 | Default keys | Action |
@@ -158,10 +195,14 @@ make
 
 `make` builds `sdr` and `sdr-daemon`.
 
-`make install` installs the binary under `$(PREFIX)/bin` (default
-`/usr/local`) and the manual page under `$(PREFIX)/share/man/man1`, honouring
-`DESTDIR`; `man ./doc/sdr.1` reads it from the sources.
-`make uninstall` removes the files `make install` put there.
+`make install` installs the programs under `$(PREFIX)/bin` (default
+`/usr/local`), the service under `$(PREFIX)/lib/systemd/system`, the system
+user under `$(PREFIX)/lib/sysusers.d`, the rules of the bladeRF boards under
+`$(PREFIX)/lib/udev/rules.d`, the manual pages under `$(PREFIX)/share/man`,
+the example configuration under `$(PREFIX)/share/doc/sdr-gpd` and the licence
+under `$(PREFIX)/share/licenses/sdr-gpd`, honouring `DESTDIR`;
+`man ./doc/sdr.1` and `man ./doc/sdr-daemon.8` read the pages from the
+sources. `make uninstall` removes the files `make install` put there.
 
 `make help` lists the targets and the build options.
 
@@ -177,7 +218,7 @@ The daemon tests run `sdr-daemon` without any radio: when the environment
 variable `SDR_GPD_FAKE` names a file, the daemon looks for no hardware and
 its devices are the lines of that file, `SERIAL NAME` each, which give a
 carrier at 100.2 MHz. The interface tests drive `sdr` in a pseudo-terminal.
-`make test` also stages `make install` and checks the manual page.
+`make test` also stages `make install` and checks what it ships.
 
 ## Code quality
 
