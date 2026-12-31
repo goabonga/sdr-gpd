@@ -387,7 +387,7 @@ class UiTests(unittest.TestCase):
     def test_the_keys_of_the_list_do_nothing_without_a_receiver(self):
         pid, master = self.spawn()
         self.read_until(master, b"sdr-daemon does not answer")
-        os.write(master, b"jk\x1b[A\x1b[B")
+        os.write(master, b"jk\x1bOA\x1bOB")
         self.assertTrue(self.still_running(pid, master))
         self.quit(pid, master)
 
