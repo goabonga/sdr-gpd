@@ -73,7 +73,7 @@ $(BUILD):
 # Unit tests, built with the address and undefined behaviour sanitizers.
 # Non-PIE keeps the executable outside the ASan shadow range on hardened kernels.
 # Disable them with `make test SANITIZE=` where the platform rejects them.
-test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/test_wire $(BUILD)/test_spectrum $(BUILD)/test_state $(BUILD)/test_capture $(BUILD)/test_devices $(BUILD)/test_fakeradio $(BUILD)/test_receiver $(BUILD)/test_server $(BUILD)/test_daemon $(BUILD)/test_radios $(BUILD)/test_hotplug $(BUILD)/sdr ## Run the unit, interface and install tests.
+test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/test_wire $(BUILD)/test_spectrum $(BUILD)/test_state $(BUILD)/test_capture $(BUILD)/test_devices $(BUILD)/test_fakeradio $(BUILD)/test_receiver $(BUILD)/test_server $(BUILD)/test_daemon $(BUILD)/test_radios $(BUILD)/test_hotplug $(BUILD)/test_options $(BUILD)/sdr $(BUILD)/sdr-daemon ## Run the unit, daemon, interface and install tests.
 	$(BUILD)/test_cli
 	$(BUILD)/test_config
 	$(BUILD)/test_help
@@ -88,7 +88,9 @@ test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/test_wi
 	$(BUILD)/test_daemon
 	$(BUILD)/test_radios
 	$(BUILD)/test_hotplug
+	$(BUILD)/test_options
 	$(BUILD)/sdr --dump-config | cmp - examples/config.toml
+	$(PYTHON) tests/test_daemon.py $(BUILD)/sdr-daemon
 	$(PYTHON) tests/test_ui.py $(BUILD)/sdr
 	sh tests/test-install.sh
 
@@ -148,6 +150,10 @@ $(BUILD)/test_hotplug: tests/test_hotplug.c src/hotplug.c $(HEADERS) $(wildcard 
 	$(CC) $(CPPFLAGS) $(CFLAGS) -g -fno-pie -no-pie $(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all) \
 		$(LDFLAGS) -o $@ tests/test_hotplug.c src/hotplug.c $(UDEV_LIBS)
 
+$(BUILD)/test_options: tests/test_options.c src/options.c $(HEADERS) $(wildcard tests/*.h) | $(BUILD)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -g -fno-pie -no-pie $(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all) \
+		$(LDFLAGS) -o $@ tests/test_options.c src/options.c -lm
+
 format: ## Format the sources with clang-format.
 	clang-format -i $(SOURCES)
 
@@ -185,5 +191,5 @@ help: ## Show the targets and the build options.
 		'PKG_CONFIG' 'pkg-config executable (default: pkg-config).' \
 		'PREFIX' 'Installation prefix (default: /usr/local).' \
 		'DESTDIR' 'Installation staging directory.' \
-		'PYTHON' 'Python 3 executable of the interface tests (default: python3).' \
+		'PYTHON' 'Python 3 executable of the daemon and interface tests (default: python3).' \
 		'SANITIZE' 'Test sanitizers (default: address,undefined; empty disables them).'
