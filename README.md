@@ -70,6 +70,7 @@ make
 `make install` installs the binary under `$(PREFIX)/bin` (default
 `/usr/local`) and the manual page under `$(PREFIX)/share/man/man1`, honouring
 `DESTDIR`; `man ./doc/sdr.1` reads it from the sources.
+`make uninstall` removes the files `make install` put there.
 
 `make help` lists the targets and the build options.
 
