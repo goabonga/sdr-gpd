@@ -8,7 +8,7 @@
 static const sdr_gpd_config *bound;
 static sdr_gpd_config defaults;
 static ctui_help_entry general[3];
-static ctui_help_entry receivers[2];
+static ctui_help_entry receivers[4];
 static const ctui_help_group groups[] = {
     {"General", general, COUNT(general)},
     {"Receivers", receivers, COUNT(receivers)},
@@ -42,6 +42,11 @@ void sdr_gpd_help_open(sdr_gpd_help *help)
 					 "Move to the receiver above"};
 	receivers[1] = (ctui_help_entry){c->bindings[SDR_GPD_ACT_DOWN].label,
 					 "Move to the receiver below"};
+	receivers[2] =
+	    (ctui_help_entry){c->bindings[SDR_GPD_ACT_SELECT].label,
+			      "Receive from the receiver under the cursor"};
+	receivers[3] = (ctui_help_entry){c->bindings[SDR_GPD_ACT_RELEASE].label,
+					 "Release the receiver in use"};
 	ctui_helpview_init(&help->view, groups, COUNT(groups));
 	help->view.title = "Keyboard shortcuts";
 	help->open = true;
