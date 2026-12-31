@@ -37,6 +37,7 @@ static void check(const struct sdr_gpd_backend *backend, const char *kind)
 int main(void)
 {
 	check(&sdr_gpd_backend_rtlsdr, "rtlsdr");
+	check(&sdr_gpd_backend_bladerf, "bladerf");
 	if (failures)
 		return 1;
 	puts("radios tests passed");
