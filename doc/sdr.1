@@ -10,10 +10,15 @@ sdr \- terminal application for software-defined radio
 .B sdr \-\-help
 .br
 .B sdr \-\-version
+.br
+.B sdr \-\-dump\-config
+.br
+.B sdr \-\-check\-config
 .SH "DESCRIPTION"
 A terminal application for software-defined radio.
 It needs an interactive terminal.
 .SH "KEYS"
+The default keys; the configuration can change them.
 .TP
 .BR F1 ", " ?
 Show the keyboard shortcuts.
@@ -30,16 +35,61 @@ Print the usage and exit.
 .TP
 .B \-\-version
 Print the version of sdr and exit.
+.TP
+.B \-\-dump\-config
+Write the complete default configuration, as TOML, to the standard output
+and exit.
+.TP
+.B \-\-check\-config
+Validate the configuration file and exit.
+.SH "CONFIGURATION"
+sdr reads \fB$XDG_CONFIG_HOME/sdr-gpd/config.toml\fR (by default
+\fB~/.config/sdr-gpd/config.toml\fR) when it exists. Values left out keep
+their defaults; an invalid file stops sdr with a message.
+.PP
+.EX
+mkdir \-p ~/.config/sdr-gpd
+sdr \-\-dump\-config > ~/.config/sdr-gpd/config.toml
+sdr \-\-check\-config
+.EE
+.TP
+\fB[keybindings]\fR
+Binds each action (\fBhelp\fR, \fBquit\fR) to a shortcut or to a list of up
+to four: a printable character (\fBq\fR, \fB?\fR), \fBCtrl+A\fR to
+\fBCtrl+Z\fR, \fBF1\fR to \fBF24\fR, \fBUp\fR, \fBDown\fR, \fBLeft\fR,
+\fBRight\fR, \fBHome\fR, \fBEnd\fR, \fBPageUp\fR, \fBPageDown\fR,
+\fBEnter\fR, \fBTab\fR, \fBSpace\fR, \fBBackspace\fR or \fBDelete\fR.
+An empty list disables an action, except \fBquit\fR; a key cannot be
+bound to two actions.
+.TP
+\fB[theme]\fR
+Sets the colours (\fBforeground\fR, \fBbackground\fR, \fBbar\fR,
+\fBdark\fR, \fBsoft\fR, \fBinactive\fR, \fBtext\fR, \fBgreen\fR,
+\fBred\fR, \fByellow\fR, \fBinfo\fR, \fBgreen_bright\fR,
+\fByellow_bright\fR, \fBred_bright\fR, \fBaccent\fR, \fBcyan\fR,
+\fBblack\fR), each as an xterm\-256 index (\fB\-1\fR is the terminal
+default), a colour name (\fBred\fR, \fBbright_blue\fR, \fBdefault\fR)
+or \fB#RRGGBB\fR.
 .SH "EXIT STATUS"
 .TP
 .B 0
 Success.
 .TP
 .B 1
-The terminal is not interactive or cannot be initialised.
+The terminal is not interactive or cannot be initialised, or the
+configuration is invalid.
 .TP
 .B 2
 Invalid command line; the usage is printed on the standard error.
+.SH "ENVIRONMENT"
+.TP
+.B XDG_CONFIG_HOME
+The folder of \fBsdr-gpd/config.toml\fR; \fB~/.config\fR when unset.
+.SH "FILES"
+.TP
+.B ~/.config/sdr-gpd/config.toml
+The configuration; \fBexamples/config.toml\fR in the sources lists every
+setting with its default value.
 .SH "BUGS"
 Report bugs at
 .UR https://github.com/goabonga/sdr-gpd/issues
