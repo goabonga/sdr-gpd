@@ -54,6 +54,11 @@ another receiver. A receiver in use is shared with the other users of the
 daemon: sdr shows the one in use whoever selected it. It says what the
 daemon refused and why a receiver was lost.
 
+`w` shows, under the power of the band, how it changed over time: its last
+spectra, up to 64, the newest first, each frequency under itself, so that a
+signal that comes and goes is seen after it went. They start again when the
+frequency, the sample rate or the receiver changes. `w` again hides them.
+
 `f`, `r` and `g` ask for the frequency of the centre of the band in MHz, for
 the sample rate, which is the width of the band, in samples per second, and
 for the gain in dB: a number within what the receiver accepts, typed or
@@ -194,6 +199,7 @@ the daemon sees and why it cannot open one.
 | `Down`, `j` | move to the receiver below |
 | `Enter` | receive from the receiver under the cursor |
 | `u` | release the receiver in use |
+| `w` | show the band over time, or hide it |
 | `f` | set the frequency |
 | `Left` | go down a tenth of the band |
 | `Right` | go up a tenth of the band |
@@ -220,8 +226,8 @@ sdr --check-config                                 # validate the file
 
 `[keybindings]` binds each action (`help`, `quit`, `up`, `down`, `select`,
 `release`, `frequency`, `frequency_down`, `frequency_up`, `rate`, `gain`,
-`gain_down`, `gain_up`, `auto_gain`, `capture`) to a shortcut or to a list of
-up to four: a printable character (`q`, `?`), `Ctrl+A` to `Ctrl+Z`, `F1`
+`gain_down`, `gain_up`, `auto_gain`, `capture`, `waterfall`) to a shortcut or
+to a list of up to four: a printable character (`q`, `?`), `Ctrl+A` to `Ctrl+Z`, `F1`
 to `F24`, `Up`, `Down`, `Left`, `Right`, `Home`, `End`, `PageUp`, `PageDown`,
 `Enter`, `Tab`, `Space`, `Backspace` or `Delete`. An empty list disables an
 action, except `quit`; a key cannot be bound to two actions.
