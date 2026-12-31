@@ -23,10 +23,45 @@ VERSION = subprocess.run([BINARY, "--version"], capture_output=True,
 BRAND = "\U000f043b".encode()  # the radio tower of the Nerd Fonts
 
 
+DAEMON = os.path.join(os.path.dirname(BINARY), "sdr-daemon")
+
+
 class UiTests(unittest.TestCase):
     def setUp(self):
         self.home = tempfile.TemporaryDirectory()
         self.addCleanup(self.home.cleanup)
+        # No test talks to a daemon of the machine.
+        self.socket = os.path.join(self.home.name, "daemon.sock")
+        self.devices = os.path.join(self.home.name, "devices")
+        self.captures = os.path.join(self.home.name, "captures")
+        self.daemon = None
+
+    def plug(self, *lines):
+        """Writes the fake receivers that are plugged in, all at once."""
+        with open(self.devices + ".new", "w") as f:
+            f.write("".join(line + "\n" for line in lines))
+        os.replace(self.devices + ".new", self.devices)
+
+    def start_daemon(self, *args):
+        """Runs sdr-daemon on receivers that are no hardware."""
+        if not os.path.exists(self.devices):
+            self.plug("0001 Fake dongle")
+        self.daemon = subprocess.Popen(
+            [DAEMON, "--socket", self.socket, "--captures", self.captures,
+             "--capture-reserve", "0", *args],
+            stderr=subprocess.DEVNULL,
+            env={**os.environ, "SDR_GPD_FAKE": self.devices})
+        self.addCleanup(self.stop_daemon)
+        deadline = time.monotonic() + 10
+        while not os.path.exists(self.socket):
+            self.assertIsNone(self.daemon.poll(), "the daemon stopped")
+            self.assertLess(time.monotonic(), deadline, "no socket")
+            time.sleep(0.02)
+
+    def stop_daemon(self):
+        if self.daemon.poll() is None:
+            self.daemon.terminate()
+            self.daemon.wait(timeout=10)
 
     def configure(self, text):
         folder = os.path.join(self.home.name, "sdr-gpd")
@@ -40,7 +75,8 @@ class UiTests(unittest.TestCase):
         if pid == 0:
             fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", rows, columns, 0, 0))
             env = dict(os.environ, TERM="xterm-256color", LC_ALL=locale,
-                       XDG_CONFIG_HOME=self.home.name)
+                       XDG_CONFIG_HOME=self.home.name,
+                       SDR_GPD_SOCKET=self.socket)
             env.pop("NO_COLOR", None)
             env.pop("CTUI_ASCII", None)
             env.update(extra)
@@ -213,6 +249,64 @@ class UiTests(unittest.TestCase):
         pid, master = self.spawn()
         self.read_until(master, b"colours: unknown configuration table")
         self.assertEqual(self.wait_exit(pid, master), 1)
+
+    def quit(self, pid, master):
+        os.write(master, b"q")
+        self.assertEqual(self.wait_exit(pid, master), 0)
+
+    def test_says_when_the_daemon_does_not_answer(self):
+        pid, master = self.spawn(columns=200)
+        data = self.read_until(master, b"sdr-daemon.service")
+        self.assertIn(b"sdr-daemon does not answer on " + self.socket.encode()
+                      + b": No such file or directory.", data)
+        self.assertIn(b"Is it running? Start it with: systemctl start", data)
+        self.quit(pid, master)
+
+    def test_says_when_the_socket_is_for_others(self):
+        self.start_daemon()
+        os.chmod(self.socket, 0)
+        pid, master = self.spawn(columns=200)
+        data = self.read_until(master, b"group sdr-gpd.")
+        self.assertIn(b"Permission denied.", data)
+        self.assertIn(b"The socket is for the members of the group sdr-gpd.", data)
+        self.quit(pid, master)
+
+    def test_lists_the_receivers(self):
+        self.plug("0001 Fake dongle", "0002 Second dongle")
+        self.start_daemon()
+        pid, master = self.spawn()
+        data = self.read_until(master, b"fake:0002  Second dongle")
+        self.assertIn(b"Receivers", data)
+        self.assertIn(b"fake:0001  Fake dongle", data)
+        self.quit(pid, master)
+
+    def test_says_when_no_receiver_is_plugged_in_and_sees_one_come_and_go(self):
+        self.plug()
+        self.start_daemon()
+        pid, master = self.spawn()
+        self.read_until(master, b"No receiver is plugged in.")
+        self.plug("0007 Late dongle")
+        self.read_until(master, b"fake:0007  Late dongle")
+        self.plug()
+        self.read_until(master, b"No receiver is plugged in.")
+        self.quit(pid, master)
+
+    def test_starts_before_the_daemon_and_outlives_it(self):
+        pid, master = self.spawn(columns=200)
+        self.read_until(master, b"sdr-daemon does not answer")
+        self.start_daemon()
+        self.read_until(master, b"fake:0001  Fake dongle")
+        self.stop_daemon()
+        # What the daemon last said stays, with why it is not fresh.
+        self.read_until(master, b"sdr-daemon: No such file or directory")
+        self.quit(pid, master)
+
+    def test_the_keys_of_the_list_do_nothing_without_a_receiver(self):
+        pid, master = self.spawn()
+        self.read_until(master, b"sdr-daemon does not answer")
+        os.write(master, b"jk\x1b[A\x1b[B")
+        self.assertTrue(self.still_running(pid, master))
+        self.quit(pid, master)
 
 
 if __name__ == "__main__":

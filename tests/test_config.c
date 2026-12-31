@@ -58,7 +58,11 @@ static void test_defaults(void)
 	CHECK(sdr_gpd_config_action(&c, 17) == SDR_GPD_ACT_QUIT);
 	CHECK(sdr_gpd_config_action(&c, KEY_F(1)) == SDR_GPD_ACT_HELP);
 	CHECK(sdr_gpd_config_action(&c, '?') == SDR_GPD_ACT_HELP);
-	CHECK(sdr_gpd_config_action(&c, 'x') == SDR_GPD_ACT_COUNT);
+	CHECK(sdr_gpd_config_action(&c, KEY_UP) == SDR_GPD_ACT_UP);
+	CHECK(sdr_gpd_config_action(&c, 'k') == SDR_GPD_ACT_UP);
+	CHECK(sdr_gpd_config_action(&c, KEY_DOWN) == SDR_GPD_ACT_DOWN);
+	CHECK(sdr_gpd_config_action(&c, 'j') == SDR_GPD_ACT_DOWN);
+	CHECK(sdr_gpd_config_action(&c, 'Z') == SDR_GPD_ACT_COUNT);
 	CHECK(strcmp(c.bindings[SDR_GPD_ACT_HELP].label, "F1 / ?") == 0);
 	CHECK(strcmp(c.bindings[SDR_GPD_ACT_QUIT].label, "q / Ctrl+Q") == 0);
 	CHECK(c.foreground == -1 && c.background == -1);
