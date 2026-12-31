@@ -164,13 +164,16 @@ lint: ## Analyse the sources with clang-tidy.
 	clang-tidy --quiet $(filter %.c,$(SOURCES)) -- -std=c11 -Iinclude $(CPPFLAGS)
 	clang-tidy --quiet $(filter %.cpp,$(SOURCES)) -- -std=c++11 -Iinclude $(CPPFLAGS)
 
-install: all ## Install sdr and its manual page under PREFIX, honouring DESTDIR.
+install: all ## Install the programs and the manual pages under PREFIX, honouring DESTDIR.
 	install -Dm755 $(BUILD)/sdr $(DESTDIR)$(PREFIX)/bin/sdr
+	install -Dm755 $(BUILD)/sdr-daemon $(DESTDIR)$(PREFIX)/bin/sdr-daemon
 	install -Dm644 doc/sdr.1 $(DESTDIR)$(PREFIX)/share/man/man1/sdr.1
+	install -Dm644 doc/sdr-daemon.8 $(DESTDIR)$(PREFIX)/share/man/man8/sdr-daemon.8
 
 uninstall: ## Remove the files installed under PREFIX.
-	rm -f $(DESTDIR)$(PREFIX)/bin/sdr
+	rm -f $(DESTDIR)$(PREFIX)/bin/sdr $(DESTDIR)$(PREFIX)/bin/sdr-daemon
 	rm -f $(DESTDIR)$(PREFIX)/share/man/man1/sdr.1
+	rm -f $(DESTDIR)$(PREFIX)/share/man/man8/sdr-daemon.8
 
 clean: ## Remove build artifacts.
 	rm -rf $(BUILD)
