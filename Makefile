@@ -55,6 +55,7 @@ test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/sdr ## 
 	$(BUILD)/test_cli
 	$(BUILD)/test_config
 	$(BUILD)/test_help
+	$(BUILD)/sdr --dump-config | cmp - examples/config.toml
 	$(PYTHON) tests/test_ui.py $(BUILD)/sdr
 	sh tests/test-install.sh
 
