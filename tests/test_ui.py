@@ -300,6 +300,8 @@ class UiTests(unittest.TestCase):
         self.quit(pid, master)
 
     def test_says_when_the_socket_is_for_others(self):
+        if os.geteuid() == 0:
+            self.skipTest("root connects to any socket")
         self.start_daemon()
         os.chmod(self.socket, 0)
         pid, master = self.spawn(columns=200)
