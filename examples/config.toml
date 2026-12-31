@@ -2,6 +2,8 @@
 [keybindings]
 help = ["F1", "?"]
 quit = ["q", "Ctrl+Q"]
+up = ["Up", "k"]
+down = ["Down", "j"]
 
 # xterm-256 indexes (-1 = terminal default), names or #RRGGBB strings
 [theme]
