@@ -27,6 +27,7 @@ typedef enum sdr_gpd_action {
 	SDR_GPD_ACT_GAIN_UP,
 	SDR_GPD_ACT_AUTO_GAIN,
 	SDR_GPD_ACT_CAPTURE,
+	SDR_GPD_ACT_WATERFALL,
 	SDR_GPD_ACT_COUNT
 } sdr_gpd_action;
 
