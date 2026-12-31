@@ -82,7 +82,9 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
       - name: Install ctui
-        run: scripts/install-ctui.sh
+        env:
+          CTUI_TAG: ${{ vars.CTUI_TAG }}
+        run: scripts/install-ctui.sh "$CTUI_TAG"
       - name: clang-format
         shell: bash
         run: make format-check 2>&1 | tee lint.txt
@@ -109,7 +111,9 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
       - name: Install ctui
-        run: scripts/install-ctui.sh
+        env:
+          CTUI_TAG: ${{ vars.CTUI_TAG }}
+        run: scripts/install-ctui.sh "$CTUI_TAG"
       - name: Build with gcc and clang
         shell: bash
         run: |
@@ -139,7 +143,9 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
       - name: Install ctui
-        run: scripts/install-ctui.sh
+        env:
+          CTUI_TAG: ${{ vars.CTUI_TAG }}
+        run: scripts/install-ctui.sh "$CTUI_TAG"
       - name: Unit tests with gcc and clang (ASan, UBSan)
         shell: bash
         run: |
