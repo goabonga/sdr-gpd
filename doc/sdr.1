@@ -6,6 +6,7 @@
 sdr \- terminal application for software\-defined radio receivers
 .SH "SYNOPSIS"
 .B sdr
+[\fB\-\-socket\fR \fIPATH\fR]
 .RB [ \-\-ascii ]
 .RB [ \-\-no\-color ]
 .br
@@ -44,6 +45,10 @@ Move to the receiver above.
 .BR Down ", " j
 Move to the receiver below.
 .SH "OPTIONS"
+.TP
+\fB\-\-socket\fR \fIPATH\fR
+Ask the daemon listening on \fIPATH\fR instead of the socket of the
+environment or of the default one.
 .TP
 .B \-\-ascii
 Keep the interface to ASCII characters, for a font without the other
@@ -112,7 +117,8 @@ When set, the same as \fB\-\-ascii\fR.
 When set, the same as \fB\-\-no\-color\fR.
 .TP
 .B SDR_GPD_SOCKET
-The socket of the daemon, instead of \fB/run/sdr\-gpd/sdr\-daemon.sock\fR.
+The socket of the daemon when \fB\-\-socket\fR is not given, instead of
+\fB/run/sdr\-gpd/sdr\-daemon.sock\fR.
 .TP
 .B XDG_CONFIG_HOME
 The folder of \fBsdr-gpd/config.toml\fR; \fB~/.config\fR when unset.
