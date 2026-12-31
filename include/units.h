@@ -21,4 +21,15 @@ void sdr_gpd_format_gain(const struct sdr_gpd_tuning *tuning, char *out,
 void sdr_gpd_band_edges(const struct sdr_gpd_tuning *tuning, uint64_t *low,
 			uint64_t *high);
 
+/* Moves the frequency of a tuning by steps tenths of the band it receives,
+ * within what the receiver accepts. */
+void sdr_gpd_tuning_step_frequency(struct sdr_gpd_tuning *tuning,
+				   const struct sdr_gpd_limits *limits,
+				   int steps);
+
+/* Moves the gain of a tuning by steps decibels, within what the receiver
+ * accepts; the gain is no more left to the receiver. */
+void sdr_gpd_tuning_step_gain(struct sdr_gpd_tuning *tuning,
+			      const struct sdr_gpd_limits *limits, int steps);
+
 #endif /* SDR_GPD_UNITS_H */

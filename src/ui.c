@@ -5,6 +5,7 @@
 #include "config.h"
 #include "help.h"
 #include "sdr-gpd.h"
+#include "tunedlg.h"
 #include "units.h"
 
 #include <ctui/frame.h>
@@ -36,6 +37,7 @@ typedef struct app {
 	const sdr_gpd_config *config;
 	const char *socket;
 	sdr_gpd_help help;
+	sdr_gpd_tunedlg tune;
 	/* What the daemon last said, and the errno value of the last
 	 * request when it did not answer. */
 	struct sdr_gpd_state state;
@@ -62,6 +64,12 @@ static void draw_brand(const char *icon)
 	ctui_put(0, x, COLS - x, ctui_theme_glyphs()->hard_right,
 		 ctui_attr_color(palette->green,
 				 ctui_tone_background(CTUI_TONE_BAR)));
+}
+
+/* Whether a receiver is in use, to tune. */
+static bool receiving(const app *a)
+{
+	return a->have_state && a->state.receiver.id[0];
 }
 
 /* The rows between the two bars. */
@@ -169,6 +177,73 @@ static void step(app *a, int key)
 	ctui_list_key(&a->devices, key, 1);
 	snprintf(a->cursor, sizeof(a->cursor), "%s",
 		 a->state.devices[a->devices.selected].id);
+}
+
+/* Asks the daemon for a tuning; false when it refused, with why in the
+ * notice. */
+static bool tune(app *a, const struct sdr_gpd_tuning *tuning)
+{
+	static struct sdr_gpd_state state;
+
+	asked(a, sdr_gpd_client_tune(a->socket, tuning, &state), &state);
+	return !a->error && !a->notice[0];
+}
+
+/* Steps the frequency or the gain of the receiver in use, or flips who
+ * sets its gain. */
+static void retune(app *a, sdr_gpd_action action)
+{
+	struct sdr_gpd_tuning tuning = a->state.receiver.tuning;
+	const struct sdr_gpd_limits *limits = &a->state.receiver.limits;
+
+	if (!receiving(a))
+		return;
+	switch (action) {
+	case SDR_GPD_ACT_FREQUENCY_DOWN:
+		sdr_gpd_tuning_step_frequency(&tuning, limits, -1);
+		break;
+	case SDR_GPD_ACT_FREQUENCY_UP:
+		sdr_gpd_tuning_step_frequency(&tuning, limits, 1);
+		break;
+	case SDR_GPD_ACT_GAIN_DOWN:
+		sdr_gpd_tuning_step_gain(&tuning, limits, -1);
+		break;
+	case SDR_GPD_ACT_GAIN_UP:
+		sdr_gpd_tuning_step_gain(&tuning, limits, 1);
+		break;
+	default:
+		tuning.automatic = !tuning.automatic;
+		break;
+	}
+	tune(a, &tuning);
+}
+
+/* Opens the dialog that asks for a number of the tuning. */
+static void ask_tuning(app *a, sdr_gpd_tune_field field)
+{
+	if (receiving(a))
+		sdr_gpd_tunedlg_open(&a->tune, field, &a->state.receiver);
+}
+
+/* What the dialog of the tuning became: accepted, its number is asked of
+ * the daemon, and it stays open on one the daemon refuses. */
+static void tune_result(app *a, ctui_dialog_result result)
+{
+	struct sdr_gpd_tuning tuning = a->state.receiver.tuning;
+
+	if (result != CTUI_DIALOG_ACCEPTED)
+		return;
+	if (!receiving(a)) {
+		a->tune.open = false;
+		return;
+	}
+	sdr_gpd_tunedlg_apply(&a->tune, &tuning);
+	if (tune(a, &tuning) || a->error) {
+		a->tune.open = false;
+	} else {
+		sdr_gpd_tunedlg_refuse(&a->tune, a->notice);
+		a->notice[0] = '\0';
+	}
 }
 
 static void draw_no_daemon(const app *a)
@@ -323,6 +398,7 @@ static void draw(app *a)
 	draw_body(a);
 	if (LINES > 1)
 		ctui_statusbar_draw(LINES - 1, left, count, right, 1);
+	sdr_gpd_tunedlg_draw(&a->tune, LINES, COLS);
 	sdr_gpd_help_draw(&a->help);
 	ctui_style_end();
 	refresh();
@@ -333,9 +409,15 @@ static void mouse(app *a)
 	MEVENT event;
 
 	/* One KEY_MOUSE can stand for several queued events. */
-	while (getmouse(&event) == OK)
-		sdr_gpd_help_mouse(&a->help, event.y, event.x, event.bstate,
-				   LINES, COLS);
+	while (getmouse(&event) == OK) {
+		if (a->help.open)
+			sdr_gpd_help_mouse(&a->help, event.y, event.x,
+					   event.bstate, LINES, COLS);
+		else if (a->tune.open)
+			tune_result(a, sdr_gpd_tunedlg_mouse(
+					   &a->tune, event.y, event.x,
+					   event.bstate, LINES, COLS));
+	}
 }
 
 /* Does what the key is bound to; false to quit. */
@@ -358,6 +440,22 @@ static bool act(app *a, int key)
 		break;
 	case SDR_GPD_ACT_RELEASE:
 		release_device(a);
+		break;
+	case SDR_GPD_ACT_FREQUENCY:
+		ask_tuning(a, SDR_GPD_TUNE_FREQUENCY);
+		break;
+	case SDR_GPD_ACT_RATE:
+		ask_tuning(a, SDR_GPD_TUNE_RATE);
+		break;
+	case SDR_GPD_ACT_GAIN:
+		ask_tuning(a, SDR_GPD_TUNE_GAIN);
+		break;
+	case SDR_GPD_ACT_FREQUENCY_DOWN:
+	case SDR_GPD_ACT_FREQUENCY_UP:
+	case SDR_GPD_ACT_GAIN_DOWN:
+	case SDR_GPD_ACT_GAIN_UP:
+	case SDR_GPD_ACT_AUTO_GAIN:
+		retune(a, sdr_gpd_config_action(a->config, key));
 		break;
 	default:
 		break;
@@ -385,6 +483,8 @@ static int loop(app *a)
 			mouse(a);
 		else if (a->help.open)
 			sdr_gpd_help_key(&a->help, key, LINES, COLS);
+		else if (a->tune.open)
+			tune_result(a, sdr_gpd_tunedlg_key(&a->tune, key));
 		else if (!act(a, key))
 			return 0;
 	}
