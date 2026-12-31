@@ -15,6 +15,7 @@ gain_down = ["-"]
 gain_up = ["+", "="]
 auto_gain = ["a"]
 capture = ["c"]
+waterfall = ["w"]
 
 # xterm-256 indexes (-1 = terminal default), names or #RRGGBB strings
 [theme]

@@ -36,6 +36,7 @@ static const action_spec actions[SDR_GPD_ACT_COUNT] = {
     [SDR_GPD_ACT_GAIN_UP] = {"gain_up", {"+", "="}},
     [SDR_GPD_ACT_AUTO_GAIN] = {"auto_gain", {"a"}},
     [SDR_GPD_ACT_CAPTURE] = {"capture", {"c"}},
+    [SDR_GPD_ACT_WATERFALL] = {"waterfall", {"w"}},
 };
 
 static int normalize(int key)

@@ -7,8 +7,10 @@
 #include "sdr-gpd.h"
 #include "tunedlg.h"
 #include "units.h"
+#include "waterfall.h"
 
 #include <ctui/frame.h>
+#include <ctui/heatmap.h>
 #include <ctui/linechart.h>
 #include <ctui/list.h>
 #include <ctui/statusbar.h>
@@ -32,6 +34,10 @@
 /* The levels the spectrum is drawn between, in dBFS. */
 #define LEVEL_MIN (-120.0)
 #define LEVEL_MAX 0.0
+/* The widest the band over time is drawn, in columns. */
+#define WATERFALL_COLS 512
+/* The least rows the spectrum keeps when the band over time is shown. */
+#define SPECTRUM_ROWS 6
 
 typedef struct app {
 	const sdr_gpd_config *config;
@@ -50,6 +56,13 @@ typedef struct app {
 	char cursor[SDR_GPD_ID_MAX];
 	/* Why the daemon did not do what was last asked, "" when it did. */
 	char notice[160];
+	/* The band over time: whether it is shown, its spectra, and what
+	 * they are spectra of. */
+	bool waterfall;
+	struct sdr_gpd_waterfall history;
+	char history_id[SDR_GPD_ID_MAX];
+	uint64_t history_frequency, history_samples;
+	uint32_t history_rate;
 } app;
 
 /* The brand on green and its divider into the bar. */
@@ -108,6 +121,30 @@ static void list_devices(app *a)
 			 state->devices[at].id);
 }
 
+/* Keeps the spectrum of the state for the band over time, which starts
+ * again when the band is another one. */
+static void remember(app *a)
+{
+	const struct sdr_gpd_receiver_state *receiver = &a->state.receiver;
+
+	if (strcmp(receiver->id, a->history_id) != 0 ||
+	    receiver->tuning.frequency != a->history_frequency ||
+	    receiver->tuning.rate != a->history_rate) {
+		sdr_gpd_waterfall_reset(&a->history);
+		snprintf(a->history_id, sizeof(a->history_id), "%s",
+			 receiver->id);
+		a->history_frequency = receiver->tuning.frequency;
+		a->history_rate = receiver->tuning.rate;
+		a->history_samples = 0;
+	}
+	/* The same samples make the same spectrum: one row for both. */
+	if (!receiver->id[0] || receiver->samples == a->history_samples)
+		return;
+	a->history_samples = receiver->samples;
+	sdr_gpd_waterfall_push(&a->history, a->state.levels,
+			       a->state.level_count);
+}
+
 /* Takes the answer of the daemon to a request, or the reason it gave
  * none. */
 static void took(app *a, int error, const struct sdr_gpd_state *state)
@@ -118,6 +155,7 @@ static void took(app *a, int error, const struct sdr_gpd_state *state)
 	a->state = *state;
 	a->have_state = true;
 	list_devices(a);
+	remember(a);
 }
 
 /* As many levels as the spectrum has dots across the terminal. */
@@ -304,7 +342,33 @@ static int draw_devices(app *a, int y)
 	return y + rows + 2;
 }
 
-/* The power of the band in rows rows from row y. */
+/* The band over time under its spectrum: the newest first, each column
+ * under the frequency it is the power of. */
+static void draw_waterfall(const app *a, const ctui_linechart *chart, int y,
+			   int rows, int chart_rows)
+{
+	static double values[SDR_GPD_WATERFALL_ROWS * WATERFALL_COLS];
+	ctui_linechart_layout layout;
+	ctui_heatmap map;
+	size_t lines = (size_t)rows - 1, cols;
+
+	if (!ctui_linechart_layout_for(chart, COLS - 2, chart_rows, &layout) ||
+	    layout.plot.width < 1)
+		return;
+	cols = (size_t)layout.plot.width;
+	if (cols > WATERFALL_COLS)
+		cols = WATERFALL_COLS;
+	if (lines > SDR_GPD_WATERFALL_ROWS)
+		lines = SDR_GPD_WATERFALL_ROWS;
+	sdr_gpd_waterfall_render(&a->history, lines, cols, values);
+	ctui_heatmap_init(&map, values, lines, cols);
+	map.show_cursor = false;
+	ctui_heatmap_draw(&map, y, 1 + layout.plot.x, (int)cols,
+			  (int)lines + 1);
+}
+
+/* The power of the band in rows rows from row y, and the band over time
+ * under it when it is shown and there is room. */
 static void draw_spectrum(const app *a, int y, int rows)
 {
 	const struct sdr_gpd_state *state = &a->state;
@@ -330,6 +394,16 @@ static void draw_spectrum(const app *a, int y, int rows)
 	chart.y_title = "dBFS";
 	chart.x_labels = edges;
 	chart.x_label_count = 2;
+	if (a->waterfall && rows >= SPECTRUM_ROWS + 3) {
+		int under = rows - SPECTRUM_ROWS > rows / 2
+				? rows / 2
+				: rows - SPECTRUM_ROWS;
+
+		if (under > SDR_GPD_WATERFALL_ROWS + 1)
+			under = SDR_GPD_WATERFALL_ROWS + 1;
+		rows -= under;
+		draw_waterfall(a, &chart, y + rows, under, rows);
+	}
 	ctui_linechart_draw(&chart, y, 1, COLS - 2, rows);
 }
 
@@ -486,6 +560,9 @@ static bool act(app *a, int key)
 		break;
 	case SDR_GPD_ACT_CAPTURE:
 		toggle_capture(a);
+		break;
+	case SDR_GPD_ACT_WATERFALL:
+		a->waterfall = !a->waterfall;
 		break;
 	case SDR_GPD_ACT_FREQUENCY:
 		ask_tuning(a, SDR_GPD_TUNE_FREQUENCY);
