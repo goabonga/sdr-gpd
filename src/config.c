@@ -23,6 +23,8 @@ typedef struct action_spec {
 static const action_spec actions[SDR_GPD_ACT_COUNT] = {
     [SDR_GPD_ACT_HELP] = {"help", {"F1", "?"}},
     [SDR_GPD_ACT_QUIT] = {"quit", {"q", "Ctrl+Q"}},
+    [SDR_GPD_ACT_UP] = {"up", {"Up", "k"}},
+    [SDR_GPD_ACT_DOWN] = {"down", {"Down", "j"}},
 };
 
 static int normalize(int key)
