@@ -3,7 +3,7 @@
 .\" Copyright (c) 2026 Chris <goabonga@pm.me>
 .TH SDR 1 "2026-12-31" "sdr-gpd" "User Commands"
 .SH "NAME"
-sdr \- terminal application for software-defined radio
+sdr \- terminal application for software\-defined radio receivers
 .SH "SYNOPSIS"
 .B sdr
 .RB [ \-\-ascii ]
@@ -17,11 +17,15 @@ sdr \- terminal application for software-defined radio
 .br
 .B sdr \-\-check\-config
 .SH "DESCRIPTION"
-A terminal application for software-defined radio.
-It has no feature yet: it opens an interface where the only actions are
-showing the keyboard shortcuts and quitting, and it does not access any
-radio.
-It needs an interactive terminal.
+A terminal application for software\-defined radio. It asks
+.BR sdr\-daemon (8)
+for the receivers of the machine, the RTL\-SDR dongles and the bladeRF
+boards, and lists each with its id, made of its kind and its serial number
+(\fBrtlsdr:00000001\fR), and its name, as they are plugged in and unplugged.
+.PP
+It says so when the daemon does not answer, why, and when no receiver is
+plugged in; it keeps asking, so the daemon may be started and the receivers
+plugged in afterwards. It needs an interactive terminal.
 .SH "KEYS"
 The default keys; the configuration can change them.
 .TP
@@ -33,6 +37,12 @@ Close the keyboard shortcuts.
 .TP
 .BR q ", " Ctrl+Q
 Quit.
+.TP
+.BR Up ", " k
+Move to the receiver above.
+.TP
+.BR Down ", " j
+Move to the receiver below.
 .SH "OPTIONS"
 .TP
 .B \-\-ascii
@@ -66,8 +76,8 @@ sdr \-\-check\-config
 .EE
 .TP
 \fB[keybindings]\fR
-Binds each action (\fBhelp\fR, \fBquit\fR) to a shortcut or to a list of up
-to four: a printable character (\fBq\fR, \fB?\fR), \fBCtrl+A\fR to
+Binds each action (\fBhelp\fR, \fBquit\fR, \fBup\fR, \fBdown\fR) to a
+shortcut or to a list of up to four: a printable character (\fBq\fR, \fB?\fR), \fBCtrl+A\fR to
 \fBCtrl+Z\fR, \fBF1\fR to \fBF24\fR, \fBUp\fR, \fBDown\fR, \fBLeft\fR,
 \fBRight\fR, \fBHome\fR, \fBEnd\fR, \fBPageUp\fR, \fBPageDown\fR,
 \fBEnter\fR, \fBTab\fR, \fBSpace\fR, \fBBackspace\fR or \fBDelete\fR.
@@ -101,6 +111,9 @@ When set, the same as \fB\-\-ascii\fR.
 .B NO_COLOR
 When set, the same as \fB\-\-no\-color\fR.
 .TP
+.B SDR_GPD_SOCKET
+The socket of the daemon, instead of \fB/run/sdr\-gpd/sdr\-daemon.sock\fR.
+.TP
 .B XDG_CONFIG_HOME
 The folder of \fBsdr-gpd/config.toml\fR; \fB~/.config\fR when unset.
 .SH "FILES"
@@ -108,6 +121,11 @@ The folder of \fBsdr-gpd/config.toml\fR; \fB~/.config\fR when unset.
 .B ~/.config/sdr-gpd/config.toml
 The configuration; \fBexamples/config.toml\fR in the sources lists every
 setting with its default value.
+.TP
+.B /run/sdr\-gpd/sdr\-daemon.sock
+The socket of the daemon, for the members of the group \fBsdr\-gpd\fR.
+.SH "SEE ALSO"
+.BR sdr\-daemon (8)
 .SH "BUGS"
 Report bugs at
 .UR https://github.com/goabonga/sdr-gpd/issues
