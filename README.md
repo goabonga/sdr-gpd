@@ -6,16 +6,22 @@
 
 A terminal application for software-defined radio.
 
-The application has no feature yet: it opens an interface where the only
-actions are showing the keyboard shortcuts and quitting. It does not access
-any radio.
+sdr-gpd is two programs: `sdr-daemon`, which detects the RTL-SDR dongles and
+the bladeRF boards, receives from the one it is asked to and captures its
+samples to files, and `sdr`, a terminal interface. It only receives: nothing
+in it transmits, even with a board that can.
+
+`sdr` does not talk to the daemon yet: it opens an interface where the only
+actions are showing the keyboard shortcuts and quitting.
 
 ## Requirements
 
 - a C11 compiler (gcc or clang) and a C++11 compiler (g++ or clang++);
 - [ctui](https://github.com/goabonga/ctui) >= 0.2.0, ncursesw, json-c and
   toml11, found with `pkg-config`;
-- Python 3 for the interface tests.
+- for `sdr-daemon`: librtlsdr, libbladeRF and libudev, found with
+  `pkg-config`;
+- Python 3 for the daemon and interface tests.
 
 ## Usage
 
@@ -34,6 +40,76 @@ environment variable does.
 sdr exits with status 0 on success, 1 when the terminal is not
 interactive or cannot be initialised or when the configuration is invalid,
 and 2 on an invalid command line.
+
+## The daemon
+
+`sdr-daemon` detects the software-defined radio receivers of the machine:
+the RTL-SDR dongles and the Nuand bladeRF boards, those plugged in after it
+started included. It receives from one of them at a time, the one a client
+selects, and serves on a Unix socket the list of the devices, the tuning of
+the one in use, the power of the band it receives and the state of its
+capture. It only receives: nothing in it transmits, even with a bladeRF.
+
+```bash
+sdr-daemon [--socket PATH] [--captures DIRECTORY] [--capture-limit MEBIBYTES]
+           [--capture-reserve MEBIBYTES] [--idle SECONDS]
+sdr-daemon --help
+sdr-daemon --version
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--socket PATH` | listen on `PATH` instead of `$SDR_GPD_SOCKET`, or of `/run/sdr-gpd/sdr-daemon.sock` when the variable is not set |
+| `--captures DIRECTORY` | write the captures in `DIRECTORY` instead of `/var/lib/sdr-gpd/captures` |
+| `--capture-limit MEBIBYTES` | stop a capture at this size, from 1 to 1048576 (default 1024) |
+| `--capture-reserve MEBIBYTES` | do not capture when the file system of the captures has less free room than this, from 0 to 1048576 (default 1024) |
+| `--idle SECONDS` | release the device in use when no client asked anything for `SECONDS`, from 0 to 86400 (default 60); 0 keeps it |
+
+A device is opened when a client selects it, and tuned to 100 MHz at
+2000000 samples per second with its gain left to it, within what the device
+accepts. The clients share the device in use: any of them may tune it, start
+or stop a capture and release it. It is released when a client asks, when it
+is unplugged or stops giving samples, and when no client asked anything for
+the idle time while it captures nothing, so that another program may use it.
+
+An RTL-SDR dongle takes 225001 to 300000 or 900001 to 3200000 samples per
+second, the frequencies of its tuner and the gain of its tuner nearest to
+the one asked. A bladeRF board says what it takes; its first receive channel
+is used. A tuning the device refuses changes nothing.
+
+The socket is created with the permissions `0660` and removed when the daemon
+stops on `SIGINT` or `SIGTERM`. The daemon says on its standard error which
+devices come and go, which one is in use and how the captures end. It exits
+with 0 when stopped, 1 when it cannot listen on its socket and 2 for a bad
+command line.
+
+### Captures
+
+A capture is a [SigMF](https://sigmf.org) recording of two files in the
+directory of the captures, named after the UTC time it started at, the
+frequency and the sample rate:
+
+```
+sdr-gpd_20261231T120000Z_100000000Hz_2000000sps.sigmf-data
+sdr-gpd_20261231T120000Z_100000000Hz_2000000sps.sigmf-meta
+```
+
+The `.sigmf-data` file holds the samples as the device gives them, the
+in-phase then the quadrature value of each: unsigned 8-bit values around
+127.5 for an RTL-SDR (`cu8`), signed 16-bit little-endian values from -2048
+to 2047 for a bladeRF (`ci16_le`). The `.sigmf-meta` file is their
+description in JSON: that format, the sample rate, the frequency, the time
+and the name of the device. Both are created with the permissions `0640`. A
+client never chooses where a capture goes, and the daemon never deletes one.
+
+A capture ends when a client stops it, when it reaches `--capture-limit`,
+when the file system has less than `--capture-reserve` free (looked at when
+the capture starts and every 16 MiB), when the file cannot be written and
+when the device is released or lost. The frequency and the sample rate
+cannot change while a capture runs; the gain can. An RTL-SDR at 2000000
+samples per second fills 4 MB a second, and the default limit of 1024 MiB in
+about four and a half minutes; a bladeRF fills twice as much at the same
+rate.
 
 ## Keys
 
@@ -77,7 +153,10 @@ default value.
 ```bash
 make
 ./build/sdr --version
+./build/sdr-daemon --version
 ```
+
+`make` builds `sdr` and `sdr-daemon`.
 
 `make install` installs the binary under `$(PREFIX)/bin` (default
 `/usr/local`) and the manual page under `$(PREFIX)/share/man/man1`, honouring
@@ -94,7 +173,10 @@ make test
 
 The unit tests run with AddressSanitizer and UndefinedBehaviorSanitizer;
 pass `SANITIZE=` to disable them on platforms that reject them.
-The interface tests drive the program in a pseudo-terminal.
+The daemon tests run `sdr-daemon` without any radio: when the environment
+variable `SDR_GPD_FAKE` names a file, the daemon looks for no hardware and
+its devices are the lines of that file, `SERIAL NAME` each, which give a
+carrier at 100.2 MHz. The interface tests drive `sdr` in a pseudo-terminal.
 `make test` also stages `make install` and checks the manual page.
 
 ## Code quality
