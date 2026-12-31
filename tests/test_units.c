@@ -53,11 +53,58 @@ static void test_edges(void)
 	CHECK(low == 0 && high == 1500000ULL);
 }
 
+static void test_steps(void)
+{
+	const struct sdr_gpd_limits limits = {.frequency_min = 24000000ULL,
+					      .frequency_max = 1766000000ULL,
+					      .gain_min = 0,
+					      .gain_max = 49.6};
+	struct sdr_gpd_tuning tuning = {.frequency = 100000000ULL,
+					.rate = 2000000,
+					.gain = 20,
+					.automatic = true};
+
+	/* A tenth of the band at a time. */
+	sdr_gpd_tuning_step_frequency(&tuning, &limits, 1);
+	CHECK(tuning.frequency == 100200000ULL);
+	sdr_gpd_tuning_step_frequency(&tuning, &limits, -2);
+	CHECK(tuning.frequency == 99800000ULL);
+	CHECK(tuning.automatic && tuning.gain == 20);
+	/* Never past what the receiver accepts. */
+	tuning.frequency = 24100000ULL;
+	sdr_gpd_tuning_step_frequency(&tuning, &limits, -1);
+	CHECK(tuning.frequency == 24000000ULL);
+	tuning.frequency = 100000;
+	sdr_gpd_tuning_step_frequency(&tuning, &limits, -1);
+	CHECK(tuning.frequency == 24000000ULL);
+	tuning.frequency = 1765900000ULL;
+	sdr_gpd_tuning_step_frequency(&tuning, &limits, 1);
+	CHECK(tuning.frequency == 1766000000ULL);
+	/* A rate too low to have a tenth still moves. */
+	tuning.frequency = 100000000ULL;
+	tuning.rate = 5;
+	sdr_gpd_tuning_step_frequency(&tuning, &limits, 1);
+	CHECK(tuning.frequency == 100000001ULL);
+
+	/* Stepping the gain takes it back from the receiver. */
+	sdr_gpd_tuning_step_gain(&tuning, &limits, 1);
+	CHECK(tuning.gain == 21 && !tuning.automatic);
+	sdr_gpd_tuning_step_gain(&tuning, &limits, -1);
+	CHECK(tuning.gain == 20);
+	tuning.gain = 49;
+	sdr_gpd_tuning_step_gain(&tuning, &limits, 1);
+	CHECK(tuning.gain == 49.6);
+	tuning.gain = 0.5;
+	sdr_gpd_tuning_step_gain(&tuning, &limits, -1);
+	CHECK(tuning.gain == 0);
+}
+
 int main(void)
 {
 	test_frequency();
 	test_gain();
 	test_edges();
+	test_steps();
 	if (failures)
 		return 1;
 	puts("units tests passed");

@@ -65,6 +65,16 @@ static void test_defaults(void)
 	CHECK(sdr_gpd_config_action(&c, '\n') == SDR_GPD_ACT_SELECT);
 	CHECK(sdr_gpd_config_action(&c, KEY_ENTER) == SDR_GPD_ACT_SELECT);
 	CHECK(sdr_gpd_config_action(&c, 'u') == SDR_GPD_ACT_RELEASE);
+	CHECK(sdr_gpd_config_action(&c, 'f') == SDR_GPD_ACT_FREQUENCY);
+	CHECK(sdr_gpd_config_action(&c, KEY_LEFT) ==
+	      SDR_GPD_ACT_FREQUENCY_DOWN);
+	CHECK(sdr_gpd_config_action(&c, KEY_RIGHT) == SDR_GPD_ACT_FREQUENCY_UP);
+	CHECK(sdr_gpd_config_action(&c, 'r') == SDR_GPD_ACT_RATE);
+	CHECK(sdr_gpd_config_action(&c, 'g') == SDR_GPD_ACT_GAIN);
+	CHECK(sdr_gpd_config_action(&c, '-') == SDR_GPD_ACT_GAIN_DOWN);
+	CHECK(sdr_gpd_config_action(&c, '+') == SDR_GPD_ACT_GAIN_UP);
+	CHECK(sdr_gpd_config_action(&c, '=') == SDR_GPD_ACT_GAIN_UP);
+	CHECK(sdr_gpd_config_action(&c, 'a') == SDR_GPD_ACT_AUTO_GAIN);
 	CHECK(sdr_gpd_config_action(&c, 'Z') == SDR_GPD_ACT_COUNT);
 	CHECK(strcmp(c.bindings[SDR_GPD_ACT_HELP].label, "F1 / ?") == 0);
 	CHECK(strcmp(c.bindings[SDR_GPD_ACT_QUIT].label, "q / Ctrl+Q") == 0);

@@ -111,6 +111,41 @@ class UiTests(unittest.TestCase):
         self.assertIn(needle, data)
         return data
 
+    def drain(self, master, delay=0.0):
+        """What the interface writes in delay seconds: a receiver in use
+        keeps it writing."""
+        data, end = b"", time.monotonic() + delay
+        while True:
+            left = max(0.0, end - time.monotonic())
+            if not select.select([master], [], [], left)[0]:
+                break
+            try:
+                chunk = os.read(master, 65536)
+            except OSError:
+                break
+            if not chunk:
+                break
+            data += chunk
+            if left <= 0 and len(chunk) < 65536:
+                break
+        return data
+
+    def shown(self, master, needle, columns=120, timeout=10, rows=30):
+        """Waits for needle on a screen drawn again in full, and returns that
+        screen: a terminal is sent the changed cells only, which seldom hold
+        a whole text."""
+        self.widths = getattr(self, "widths", {})
+        end = time.monotonic() + timeout
+        data = b""
+        while time.monotonic() < end:
+            self.drain(master)
+            width = self.widths[master] = self.widths.get(master, columns) + 1
+            fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack("HHHH", rows, width, 0, 0))
+            data = self.drain(master, 0.3)
+            if needle in data:
+                return data
+        self.fail(f"{needle!r} not shown; got {data[-400:]!r}")
+
     def wait_exit(self, pid, master, timeout=10):
         end = time.monotonic() + timeout
         while time.monotonic() < end:
@@ -382,6 +417,99 @@ class UiTests(unittest.TestCase):
         self.read_until(master, b"Receiving from fake:0001:")
         os.write(master, b"u\x7f")
         self.read_until(master, b"No receiver is in use. s receives")
+        self.quit(pid, master)
+
+    def tuned(self, master, text):
+        return self.shown(master, text.encode())
+
+    def test_the_frequency_dialog_tunes_the_receiver(self):
+        pid, master = self.receive()
+        self.read_until(master, b"100.000000 MHz")
+        os.write(master, b"f")
+        data = self.read_until(master, b"Esc cancels")
+        self.assertIn(b"Frequency", data)
+        self.assertIn(b"The centre of the band, from 24.000000 to 1766.000000 MHz.", data)
+        os.write(master, b"433.92\r")
+        self.tuned(master, "433.920000 MHz")
+        # The band shown is the one received.
+        self.tuned(master, "432.920000 MHz")
+        self.quit(pid, master)
+
+    def test_the_rate_and_gain_dialogs_tune_the_receiver(self):
+        pid, master = self.receive()
+        self.read_until(master, b"2000000 samples per second")
+        os.write(master, b"r")
+        self.read_until(master, b"from 225001 to 3200000 samples/s.")
+        os.write(master, b"1024000\r")
+        self.tuned(master, "1024000 samples per second")
+        os.write(master, b"g")
+        self.read_until(master, b"from 0.0 to 49.6 dB.")
+        os.write(master, b"33.5\r")
+        self.tuned(master, "gain 33.5 dB")
+        self.quit(pid, master)
+
+    def test_esc_and_the_close_button_close_the_dialog_without_tuning(self):
+        helper = os.path.join(os.path.dirname(BINARY), "test_tunedlg")
+        result = subprocess.run([helper, "--close", "30", "120"],
+                                capture_output=True, check=True)
+        y, x = (int(n) + 1 for n in result.stdout.split())
+        pid, master = self.receive()
+        self.read_until(master, b"100.000000 MHz")
+        os.write(master, b"f")
+        self.read_until(master, b"Esc cancels")
+        os.write(master, b"\x1b")
+        time.sleep(0.2)  # past the escape delay
+        # Closed: g opens the dialog of the gain, which would be typed
+        # into a dialog still open.
+        os.write(master, b"g")
+        self.read_until(master, b"The gain of the receiver")
+        os.write(master, f"\x1b[<0;{x};{y}M\x1b[<0;{x};{y}m".encode())
+        time.sleep(0.2)
+        os.write(master, b"q")
+        self.assertEqual(self.wait_exit(pid, master), 0)
+
+    def test_q_in_the_dialog_does_not_quit(self):
+        pid, master = self.receive()
+        self.read_until(master, b"100.000000 MHz")
+        os.write(master, b"f")
+        self.read_until(master, b"Esc cancels")
+        os.write(master, b"q")
+        self.assertTrue(self.still_running(pid, master))
+        os.write(master, b"\x1b")
+        time.sleep(0.2)
+        self.quit(pid, master)
+
+    def test_the_arrows_move_the_frequency_by_a_tenth_of_the_band(self):
+        pid, master = self.receive()
+        self.read_until(master, b"100.000000 MHz")
+        os.write(master, b"\x1bOC")
+        self.tuned(master, "100.200000 MHz")
+        os.write(master, b"\x1bOD\x1bOD")
+        self.tuned(master, "99.800000 MHz")
+        self.quit(pid, master)
+
+    def test_the_gain_keys_step_it_and_a_leaves_it_to_the_receiver(self):
+        pid, master = self.receive()
+        self.read_until(master, b"gain automatic")
+        os.write(master, b"g20\r")
+        self.tuned(master, "gain 20.0 dB")
+        os.write(master, b"+")
+        self.tuned(master, "gain 21.0 dB")
+        os.write(master, b"--")
+        self.tuned(master, "gain 19.0 dB")
+        os.write(master, b"a")
+        self.tuned(master, "gain automatic")
+        os.write(master, b"a")
+        self.tuned(master, "gain 19.0 dB")
+        self.quit(pid, master)
+
+    def test_the_tuning_keys_do_nothing_without_a_receiver_in_use(self):
+        self.start_daemon()
+        pid, master = self.spawn(rows=30, columns=120)
+        self.read_until(master, b"under the cursor.")
+        os.write(master, b"frga+-\x1bOC\x1bOD")
+        self.assertTrue(self.still_running(pid, master))
+        # No dialog took the q.
         self.quit(pid, master)
 
     def test_the_keys_of_the_list_do_nothing_without_a_receiver(self):
