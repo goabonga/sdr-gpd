@@ -56,7 +56,7 @@ $(BUILD):
 # Unit tests, built with the address and undefined behaviour sanitizers.
 # Non-PIE keeps the executable outside the ASan shadow range on hardened kernels.
 # Disable them with `make test SANITIZE=` where the platform rejects them.
-test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/test_wire $(BUILD)/test_spectrum $(BUILD)/test_state $(BUILD)/test_capture $(BUILD)/test_devices $(BUILD)/test_fakeradio $(BUILD)/test_receiver $(BUILD)/test_server $(BUILD)/sdr ## Run the unit, interface and install tests.
+test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/test_wire $(BUILD)/test_spectrum $(BUILD)/test_state $(BUILD)/test_capture $(BUILD)/test_devices $(BUILD)/test_fakeradio $(BUILD)/test_receiver $(BUILD)/test_server $(BUILD)/test_daemon $(BUILD)/sdr ## Run the unit, interface and install tests.
 	$(BUILD)/test_cli
 	$(BUILD)/test_config
 	$(BUILD)/test_help
@@ -68,6 +68,7 @@ test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/test_wi
 	$(BUILD)/test_fakeradio
 	$(BUILD)/test_receiver
 	$(BUILD)/test_server
+	$(BUILD)/test_daemon
 	$(BUILD)/sdr --dump-config | cmp - examples/config.toml
 	$(PYTHON) tests/test_ui.py $(BUILD)/sdr
 	sh tests/test-install.sh
@@ -115,6 +116,10 @@ $(BUILD)/test_receiver: tests/test_receiver.c src/receiver.c src/capture.c src/f
 $(BUILD)/test_server: tests/test_server.c src/server.c src/socket.c src/wire.c $(HEADERS) $(wildcard tests/*.h) | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -g -fno-pie -no-pie $(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all) \
 		$(LDFLAGS) -o $@ tests/test_server.c src/server.c src/socket.c src/wire.c
+
+$(BUILD)/test_daemon: tests/test_daemon.c src/daemon.c src/devices.c src/state.c src/wire.c src/receiver.c src/capture.c src/fakeradio.c src/spectrum.c $(HEADERS) $(wildcard tests/*.h) | $(BUILD)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -g -fno-pie -no-pie $(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all) \
+		$(LDFLAGS) -o $@ tests/test_daemon.c src/daemon.c src/devices.c src/state.c src/wire.c src/receiver.c src/capture.c src/fakeradio.c src/spectrum.c -pthread -lm
 
 format: ## Format the sources with clang-format.
 	clang-format -i $(SOURCES)
