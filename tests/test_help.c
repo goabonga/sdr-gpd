@@ -61,6 +61,12 @@ static void test_open(void)
 	CHECK(strcmp(help.view.groups[1].entries[1].keys, "Down / j") == 0);
 	CHECK(strcmp(help.view.groups[1].entries[2].keys, "Enter") == 0);
 	CHECK(strcmp(help.view.groups[1].entries[3].keys, "u") == 0);
+	CHECK(help.view.group_count >= 3);
+	CHECK(strcmp(help.view.groups[2].title, "Tuning") == 0);
+	CHECK(help.view.groups[2].count == 8);
+	CHECK(strcmp(help.view.groups[2].entries[0].keys, "f") == 0);
+	CHECK(strcmp(help.view.groups[2].entries[6].keys, "+ / =") == 0);
+	CHECK(strcmp(help.view.groups[2].entries[7].keys, "a") == 0);
 }
 
 static void test_closing_keys(void)
