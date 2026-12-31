@@ -31,3 +31,32 @@ void sdr_gpd_band_edges(const struct sdr_gpd_tuning *tuning, uint64_t *low,
 	*low = tuning->frequency > half ? tuning->frequency - half : 0;
 	*high = tuning->frequency + half;
 }
+
+void sdr_gpd_tuning_step_frequency(struct sdr_gpd_tuning *tuning,
+				   const struct sdr_gpd_limits *limits,
+				   int steps)
+{
+	uint64_t step = tuning->rate / 10 ? tuning->rate / 10 : 1;
+	uint64_t by = step * (uint64_t)(steps < 0 ? -(long long)steps : steps);
+
+	if (steps < 0)
+		tuning->frequency =
+		    tuning->frequency > by ? tuning->frequency - by : 0;
+	else
+		tuning->frequency += by;
+	if (tuning->frequency < limits->frequency_min)
+		tuning->frequency = limits->frequency_min;
+	if (limits->frequency_max && tuning->frequency > limits->frequency_max)
+		tuning->frequency = limits->frequency_max;
+}
+
+void sdr_gpd_tuning_step_gain(struct sdr_gpd_tuning *tuning,
+			      const struct sdr_gpd_limits *limits, int steps)
+{
+	tuning->gain += steps;
+	if (tuning->gain > limits->gain_max)
+		tuning->gain = limits->gain_max;
+	if (tuning->gain < limits->gain_min)
+		tuning->gain = limits->gain_min;
+	tuning->automatic = false;
+}

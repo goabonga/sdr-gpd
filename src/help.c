@@ -9,9 +9,25 @@ static const sdr_gpd_config *bound;
 static sdr_gpd_config defaults;
 static ctui_help_entry general[3];
 static ctui_help_entry receivers[4];
+static ctui_help_entry tuning[8];
 static const ctui_help_group groups[] = {
     {"General", general, COUNT(general)},
     {"Receivers", receivers, COUNT(receivers)},
+    {"Tuning", tuning, COUNT(tuning)},
+};
+
+static const struct {
+	sdr_gpd_action action;
+	const char *text;
+} tunings[COUNT(tuning)] = {
+    {SDR_GPD_ACT_FREQUENCY, "Set the frequency"},
+    {SDR_GPD_ACT_FREQUENCY_DOWN, "Go down a tenth of the band"},
+    {SDR_GPD_ACT_FREQUENCY_UP, "Go up a tenth of the band"},
+    {SDR_GPD_ACT_RATE, "Set the sample rate"},
+    {SDR_GPD_ACT_GAIN, "Set the gain"},
+    {SDR_GPD_ACT_GAIN_DOWN, "Lower the gain by 1 dB"},
+    {SDR_GPD_ACT_GAIN_UP, "Raise the gain by 1 dB"},
+    {SDR_GPD_ACT_AUTO_GAIN, "Automatic gain on or off"},
 };
 
 /* The bound configuration, or the defaults. */
@@ -42,11 +58,13 @@ void sdr_gpd_help_open(sdr_gpd_help *help)
 					 "Move to the receiver above"};
 	receivers[1] = (ctui_help_entry){c->bindings[SDR_GPD_ACT_DOWN].label,
 					 "Move to the receiver below"};
-	receivers[2] =
-	    (ctui_help_entry){c->bindings[SDR_GPD_ACT_SELECT].label,
-			      "Receive from the receiver under the cursor"};
+	receivers[2] = (ctui_help_entry){c->bindings[SDR_GPD_ACT_SELECT].label,
+					 "Receive from this receiver"};
 	receivers[3] = (ctui_help_entry){c->bindings[SDR_GPD_ACT_RELEASE].label,
 					 "Release the receiver in use"};
+	for (size_t i = 0; i < COUNT(tuning); i++)
+		tuning[i] = (ctui_help_entry){
+		    c->bindings[tunings[i].action].label, tunings[i].text};
 	ctui_helpview_init(&help->view, groups, COUNT(groups));
 	help->view.title = "Keyboard shortcuts";
 	help->open = true;

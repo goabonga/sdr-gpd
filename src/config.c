@@ -27,6 +27,14 @@ static const action_spec actions[SDR_GPD_ACT_COUNT] = {
     [SDR_GPD_ACT_DOWN] = {"down", {"Down", "j"}},
     [SDR_GPD_ACT_SELECT] = {"select", {"Enter"}},
     [SDR_GPD_ACT_RELEASE] = {"release", {"u"}},
+    [SDR_GPD_ACT_FREQUENCY] = {"frequency", {"f"}},
+    [SDR_GPD_ACT_FREQUENCY_DOWN] = {"frequency_down", {"Left"}},
+    [SDR_GPD_ACT_FREQUENCY_UP] = {"frequency_up", {"Right"}},
+    [SDR_GPD_ACT_RATE] = {"rate", {"r"}},
+    [SDR_GPD_ACT_GAIN] = {"gain", {"g"}},
+    [SDR_GPD_ACT_GAIN_DOWN] = {"gain_down", {"-"}},
+    [SDR_GPD_ACT_GAIN_UP] = {"gain_up", {"+", "="}},
+    [SDR_GPD_ACT_AUTO_GAIN] = {"auto_gain", {"a"}},
 };
 
 static int normalize(int key)
