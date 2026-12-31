@@ -56,7 +56,7 @@ $(BUILD):
 # Unit tests, built with the address and undefined behaviour sanitizers.
 # Non-PIE keeps the executable outside the ASan shadow range on hardened kernels.
 # Disable them with `make test SANITIZE=` where the platform rejects them.
-test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/test_wire $(BUILD)/test_spectrum $(BUILD)/test_state $(BUILD)/test_capture $(BUILD)/sdr ## Run the unit, interface and install tests.
+test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/test_wire $(BUILD)/test_spectrum $(BUILD)/test_state $(BUILD)/test_capture $(BUILD)/test_devices $(BUILD)/sdr ## Run the unit, interface and install tests.
 	$(BUILD)/test_cli
 	$(BUILD)/test_config
 	$(BUILD)/test_help
@@ -64,6 +64,7 @@ test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/test_wi
 	$(BUILD)/test_spectrum
 	$(BUILD)/test_state
 	$(BUILD)/test_capture
+	$(BUILD)/test_devices
 	$(BUILD)/sdr --dump-config | cmp - examples/config.toml
 	$(PYTHON) tests/test_ui.py $(BUILD)/sdr
 	sh tests/test-install.sh
@@ -95,6 +96,10 @@ $(BUILD)/test_state: tests/test_state.c src/state.c src/wire.c src/spectrum.c $(
 $(BUILD)/test_capture: tests/test_capture.c src/capture.c src/spectrum.c $(HEADERS) $(wildcard tests/*.h) | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -g -fno-pie -no-pie $(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all) \
 		$(LDFLAGS) -o $@ tests/test_capture.c src/capture.c src/spectrum.c -lm
+
+$(BUILD)/test_devices: tests/test_devices.c src/devices.c $(HEADERS) $(wildcard tests/*.h) | $(BUILD)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -g -fno-pie -no-pie $(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all) \
+		$(LDFLAGS) -o $@ tests/test_devices.c src/devices.c
 
 format: ## Format the sources with clang-format.
 	clang-format -i $(SOURCES)
