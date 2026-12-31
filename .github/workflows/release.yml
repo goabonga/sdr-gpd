@@ -247,7 +247,10 @@ jobs:
           version=${TAG#v}
           name="sdr-gpd-${version}-linux-x86_64"
           mkdir -p "dist/${name}"
-          cp build/sdr doc/sdr.1 LICENSE README.md "dist/${name}/"
+          cp build/sdr build/sdr-daemon doc/sdr.1 doc/sdr-daemon.8 \
+            systemd/sdr-daemon.service.in sysusers/sdr-gpd.conf \
+            udev/71-sdr-gpd.rules \
+            LICENSE README.md "dist/${name}/"
           tar -C dist -czf "dist/${name}.tar.gz" "$name"
           rm -rf "dist/${name}"
           (cd dist && sha256sum "${name}.tar.gz" > "${name}.tar.gz.sha256")
