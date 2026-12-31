@@ -24,6 +24,15 @@ for the receivers of the machine, the RTL\-SDR dongles and the bladeRF
 boards, and lists each with its id, made of its kind and its serial number
 (\fBrtlsdr:00000001\fR), and its name, as they are plugged in and unplugged.
 .PP
+\fBEnter\fR makes the daemon receive from the receiver under the cursor:
+sdr then shows the frequency, the sample rate and the gain it is tuned to,
+and the power of the band it receives, in dBFS (0 being the strongest signal
+the receiver can measure) over the frequency, from the lowest of the band to
+the highest, as it changes. \fBu\fR releases the receiver, for another
+program or another receiver. A receiver in use is shared with the other
+users of the daemon: sdr shows the one in use whoever selected it. It says
+what the daemon refused and why a receiver was lost.
+.PP
 It says so when the daemon does not answer, why, and when no receiver is
 plugged in; it keeps asking, so the daemon may be started and the receivers
 plugged in afterwards. It needs an interactive terminal.
@@ -44,6 +53,12 @@ Move to the receiver above.
 .TP
 .BR Down ", " j
 Move to the receiver below.
+.TP
+.B Enter
+Receive from the receiver under the cursor.
+.TP
+.B u
+Release the receiver in use.
 .SH "OPTIONS"
 .TP
 \fB\-\-socket\fR \fIPATH\fR
@@ -81,8 +96,8 @@ sdr \-\-check\-config
 .EE
 .TP
 \fB[keybindings]\fR
-Binds each action (\fBhelp\fR, \fBquit\fR, \fBup\fR, \fBdown\fR) to a
-shortcut or to a list of up to four: a printable character (\fBq\fR, \fB?\fR), \fBCtrl+A\fR to
+Binds each action (\fBhelp\fR, \fBquit\fR, \fBup\fR, \fBdown\fR,
+\fBselect\fR, \fBrelease\fR) to a shortcut or to a list of up to four: a printable character (\fBq\fR, \fB?\fR), \fBCtrl+A\fR to
 \fBCtrl+Z\fR, \fBF1\fR to \fBF24\fR, \fBUp\fR, \fBDown\fR, \fBLeft\fR,
 \fBRight\fR, \fBHome\fR, \fBEnd\fR, \fBPageUp\fR, \fBPageDown\fR,
 \fBEnter\fR, \fBTab\fR, \fBSpace\fR, \fBBackspace\fR or \fBDelete\fR.
