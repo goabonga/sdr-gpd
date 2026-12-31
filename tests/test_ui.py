@@ -141,6 +141,7 @@ class UiTests(unittest.TestCase):
         pid, master = self.open_help()
         click = f"\x1b[<0;{x};{y}M\x1b[<0;{x};{y}m".encode()
         self.close_and_quit(pid, master, click)
+
     def test_the_configuration_binds_the_shortcuts(self):
         self.configure('[keybindings]\nquit = "x"\nhelp = "h"\n')
         pid, master = self.spawn()
