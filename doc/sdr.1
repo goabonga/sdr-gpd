@@ -6,6 +6,8 @@
 sdr \- terminal application for software-defined radio
 .SH "SYNOPSIS"
 .B sdr
+.RB [ \-\-ascii ]
+.RB [ \-\-no\-color ]
 .br
 .B sdr \-\-help
 .br
@@ -29,6 +31,13 @@ Close the keyboard shortcuts.
 .BR q ", " Ctrl+Q
 Quit.
 .SH "OPTIONS"
+.TP
+.B \-\-ascii
+Keep the interface to ASCII characters, for a font without the other
+ones.
+.TP
+.B \-\-no\-color
+Run the interface without colours, as \fBNO_COLOR\fR does.
 .TP
 .BR \-h ", " \-\-help
 Print the usage and exit.
@@ -82,6 +91,12 @@ configuration is invalid.
 .B 2
 Invalid command line; the usage is printed on the standard error.
 .SH "ENVIRONMENT"
+.TP
+.B CTUI_ASCII
+When set, the same as \fB\-\-ascii\fR.
+.TP
+.B NO_COLOR
+When set, the same as \fB\-\-no\-color\fR.
 .TP
 .B XDG_CONFIG_HOME
 The folder of \fBsdr-gpd/config.toml\fR; \fB~/.config\fR when unset.
