@@ -27,8 +27,9 @@ $(BUILD):
 # Unit tests, built with the address and undefined behaviour sanitizers.
 # Non-PIE keeps the executable outside the ASan shadow range on hardened kernels.
 # Disable them with `make test SANITIZE=` where the platform rejects them.
-test: $(BUILD)/test_cli ## Run the unit tests.
+test: $(BUILD)/test_cli ## Run the unit tests and the install test.
 	$(BUILD)/test_cli
+	sh tests/test-install.sh
 
 $(BUILD)/test_cli: tests/test_cli.c src/cli.c include/sdr-gpd.h | $(BUILD)
 	$(CC) $(CFLAGS) -g -fno-pie -no-pie $(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all) \
