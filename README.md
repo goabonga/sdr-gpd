@@ -11,8 +11,8 @@ the bladeRF boards, receives from the one it is asked to and captures its
 samples to files, and `sdr`, a terminal interface. It only receives: nothing
 in it transmits, even with a board that can.
 
-`sdr` does not talk to the daemon yet: it opens an interface where the only
-actions are showing the keyboard shortcuts and quitting.
+`sdr` shows the receivers the daemon detected, as they are plugged in and
+unplugged.
 
 ## Requirements
 
@@ -36,6 +36,13 @@ sdr --check-config
 `--ascii` keeps the interface to ASCII characters, for a font without the
 other ones; `--no-color` runs it without colours, as the `NO_COLOR`
 environment variable does.
+
+sdr asks `sdr-daemon` for the receivers of the machine on the socket
+`$SDR_GPD_SOCKET`, or `/run/sdr-gpd/sdr-daemon.sock` when the variable is not
+set, and lists each with its id, made of its kind and its serial number
+(`rtlsdr:00000001`), and its name. It says so when the daemon does not
+answer, why, and when no receiver is plugged in; it keeps asking, so the
+daemon may be started and the receivers plugged in afterwards.
 
 sdr exits with status 0 on success, 1 when the terminal is not
 interactive or cannot be initialised or when the configuration is invalid,
@@ -155,6 +162,8 @@ the daemon sees and why it cannot open one.
 | `F1`, `?` | show the keyboard shortcuts |
 | `Esc` | close the keyboard shortcuts |
 | `q`, `Ctrl+Q` | quit |
+| `Up`, `k` | move to the receiver above |
+| `Down`, `j` | move to the receiver below |
 
 The keys can be changed in the [configuration](#configuration).
 
@@ -170,8 +179,8 @@ sdr --dump-config > ~/.config/sdr-gpd/config.toml   # start from the defaults
 sdr --check-config                                 # validate the file
 ```
 
-`[keybindings]` binds each action (`help`, `quit`) to a shortcut or to a list
-of up to four: a printable character (`q`, `?`), `Ctrl+A` to `Ctrl+Z`, `F1`
+`[keybindings]` binds each action (`help`, `quit`, `up`, `down`) to a shortcut
+or to a list of up to four: a printable character (`q`, `?`), `Ctrl+A` to `Ctrl+Z`, `F1`
 to `F24`, `Up`, `Down`, `Left`, `Right`, `Home`, `End`, `PageUp`, `PageDown`,
 `Enter`, `Tab`, `Space`, `Backspace` or `Delete`. An empty list disables an
 action, except `quit`; a key cannot be bound to two actions.
