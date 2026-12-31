@@ -42,7 +42,7 @@ BUILD   := build
 LIB_OBJ := $(BUILD)/cli.o $(BUILD)/config.o $(BUILD)/help.o $(BUILD)/ui.o \
 	$(BUILD)/toml_bridge.o
 # The modules sdr and sdr-daemon share.
-CORE_OBJ := $(BUILD)/wire.o $(BUILD)/spectrum.o $(BUILD)/state.o $(BUILD)/socket.o
+CORE_OBJ := $(BUILD)/wire.o $(BUILD)/spectrum.o $(BUILD)/state.o $(BUILD)/socket.o $(BUILD)/options.o
 # The modules of sdr-daemon alone.
 DAEMON_OBJ := $(BUILD)/capture.o $(BUILD)/devices.o $(BUILD)/fakeradio.o $(BUILD)/receiver.o $(BUILD)/server.o $(BUILD)/daemon.o \
 	$(BUILD)/radio_rtlsdr.o $(BUILD)/radio_bladerf.o $(BUILD)/hotplug.o
@@ -52,10 +52,14 @@ TEST_DEPS := src/config.c $(BUILD)/toml_bridge.o
 
 .PHONY: all help test format format-check lint clean install uninstall
 
-all: $(BUILD)/sdr ## Build sdr (default target).
+all: $(BUILD)/sdr $(BUILD)/sdr-daemon ## Build sdr and sdr-daemon (default target).
 
 $(BUILD)/sdr: $(BUILD)/main.o $(LIB_OBJ)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
+
+# The daemon links neither ctui nor the C++ bridge.
+$(BUILD)/sdr-daemon: $(BUILD)/daemon_main.o $(DAEMON_OBJ) $(CORE_OBJ)
+	$(CC) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $^ $(RTLSDR_LIBS) $(BLADERF_LIBS) $(UDEV_LIBS) -lm
 
 $(BUILD)/toml_bridge.o: src/toml_bridge.cpp include/toml_bridge.h | $(BUILD)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c -o $@ $<
@@ -174,9 +178,9 @@ help: ## Show the targets and the build options.
 		'CXX' 'C++ compiler of the toml11 bridge (g++, or clang++ with CC=clang).' \
 		'CFLAGS' 'C compiler flags (default: -O2 plus the required C11 flags).' \
 		'CXXFLAGS' 'C++ compiler flags (default: -O2 plus the required C++11 flags).' \
-		'CPPFLAGS' 'Preprocessor flags; the ctui and json-c flags are added.' \
+		'CPPFLAGS' 'Preprocessor flags; the flags of the libraries are added.' \
 		'LDFLAGS' 'Linker flags.' \
-		'LDLIBS' 'Libraries; the ctui and json-c libraries are added.' \
+		'LDLIBS' 'Libraries of sdr; the ctui and json-c libraries are added.' \
 		'WERROR' 'Flag turning warnings into errors (default: -Werror; empty keeps them warnings).' \
 		'PKG_CONFIG' 'pkg-config executable (default: pkg-config).' \
 		'PREFIX' 'Installation prefix (default: /usr/local).' \
