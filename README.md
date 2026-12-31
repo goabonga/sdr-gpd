@@ -6,6 +6,10 @@
 
 A terminal application for software-defined radio.
 
+The application has no feature yet: it opens an interface where the only
+actions are showing the keyboard shortcuts and quitting. It does not access
+any radio.
+
 ## Requirements
 
 - a C11 compiler (gcc or clang) and a C++11 compiler (g++ or clang++);
