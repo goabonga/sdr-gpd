@@ -232,7 +232,7 @@ jobs:
           version=${TAG#v}
           name="sdr-gpd-${version}-linux-x86_64"
           mkdir -p "dist/${name}"
-          cp build/sdr LICENSE README.md "dist/${name}/"
+          cp build/sdr doc/sdr.1 LICENSE README.md "dist/${name}/"
           tar -C dist -czf "dist/${name}.tar.gz" "$name"
           rm -rf "dist/${name}"
           (cd dist && sha256sum "${name}.tar.gz" > "${name}.tar.gz.sha256")
