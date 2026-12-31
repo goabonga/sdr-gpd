@@ -100,6 +100,37 @@ static void test_display_options(void)
 	unsetenv("NO_COLOR");
 }
 
+static void test_socket(void)
+{
+	const char *plain[] = {"sdr"};
+	const char *given[] = {"sdr", "--socket", "/tmp/elsewhere.sock",
+			       "--ascii"};
+	const char *version[] = {"sdr", "--socket", "/tmp/x", "--version"};
+	const char *missing[] = {"sdr", "--socket"};
+	run r;
+
+	unsetenv("SDR_GPD_SOCKET");
+	r = cli(1, plain);
+	CHECK(r.status == -1);
+	CHECK(strcmp(options.socket, "/run/sdr-gpd/sdr-daemon.sock") == 0);
+	setenv("SDR_GPD_SOCKET", "/tmp/environment.sock", 1);
+	r = cli(1, plain);
+	CHECK(r.status == -1);
+	CHECK(strcmp(options.socket, "/tmp/environment.sock") == 0);
+	/* The option wins over the environment. */
+	r = cli(4, given);
+	CHECK(r.status == -1);
+	CHECK(r.out[0] == '\0' && r.err[0] == '\0');
+	CHECK(strcmp(options.socket, "/tmp/elsewhere.sock") == 0);
+	unsetenv("SDR_GPD_SOCKET");
+	unsetenv("CTUI_ASCII");
+	r = cli(4, version);
+	CHECK(r.status == 0);
+	r = cli(2, missing);
+	CHECK(r.status == 2);
+	CHECK(strncmp(r.err, "Usage: sdr", 10) == 0);
+}
+
 static void test_help(void)
 {
 	const char *args[] = {"sdr", "--help"};
@@ -108,6 +139,7 @@ static void test_help(void)
 	CHECK(r.status == 0);
 	CHECK(strncmp(r.out, "Usage: sdr", 10) == 0);
 	CHECK(strstr(r.out, "--ascii") && strstr(r.out, "--no-color"));
+	CHECK(strstr(r.out, "--socket PATH") != NULL);
 	CHECK(r.err[0] == '\0');
 }
 
@@ -183,6 +215,7 @@ int main(void)
 	test_version();
 	test_interface();
 	test_display_options();
+	test_socket();
 	test_help();
 	test_dump_config();
 	test_check_config();
