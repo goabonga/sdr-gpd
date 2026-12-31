@@ -27,6 +27,10 @@ sdr --check-config
 other ones; `--no-color` runs it without colours, as the `NO_COLOR`
 environment variable does.
 
+sdr exits with status 0 on success, 1 when the terminal is not
+interactive or cannot be initialised or when the configuration is invalid,
+and 2 on an invalid command line.
+
 ## Keys
 
 | Default keys | Action |
