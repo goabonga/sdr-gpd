@@ -301,6 +301,13 @@ class UiTests(unittest.TestCase):
         self.read_until(master, b"sdr-daemon: No such file or directory")
         self.quit(pid, master)
 
+    def test_socket_option_names_the_daemon_to_ask(self):
+        self.start_daemon()
+        pid, master = self.spawn(args=["--socket", self.socket],
+                                 env={"SDR_GPD_SOCKET": "/nonexistent/sock"})
+        self.read_until(master, b"fake:0001  Fake dongle")
+        self.quit(pid, master)
+
     def test_the_keys_of_the_list_do_nothing_without_a_receiver(self):
         pid, master = self.spawn()
         self.read_until(master, b"sdr-daemon does not answer")
