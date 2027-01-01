@@ -6,7 +6,7 @@
 
 #include <stdio.h>
 
-#define SDR_GPD_VERSION "0.1.0"
+#define SDR_GPD_VERSION "0.2.0"
 
 /* What the command line asks of the interface. */
 typedef struct sdr_gpd_options {

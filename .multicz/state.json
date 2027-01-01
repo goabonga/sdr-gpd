@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "git_head": "1caa5ac80b2105e8b2faaade0cb402b5b0a928cf",
-  "git_head_short": "1caa5ac",
-  "timestamp": "2027-01-01T16:52:50Z",
+  "git_head": "b4e738615b2ac542751ae1862cee1c999964b5c6",
+  "git_head_short": "b4e7386",
+  "timestamp": "2027-01-01T18:51:35Z",
   "components": {
     "sdr-gpd": {
-      "version": "0.1.0",
-      "tag": "v0.1.0",
+      "version": "0.2.0",
+      "tag": "v0.2.0",
       "tag_sha": null
     }
   }
