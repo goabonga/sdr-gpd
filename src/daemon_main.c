@@ -132,7 +132,8 @@ int main(int argc, char **argv)
 	};
 	double number;
 
-	for (int i = 1; i < argc; i++) {
+	/* Every option but the first two, which end here, takes a value. */
+	for (int i = 1; i < argc; i += 2) {
 		const char *value = i + 1 < argc ? argv[i + 1] : NULL;
 
 		if (strcmp(argv[i], "--version") == 0) {
@@ -169,7 +170,6 @@ int main(int argc, char **argv)
 				argv[i], USAGE);
 			return 2;
 		}
-		i++;
 	}
 	signal(SIGINT, on_signal);
 	signal(SIGTERM, on_signal);
