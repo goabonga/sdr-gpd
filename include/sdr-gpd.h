@@ -6,7 +6,7 @@
 
 #include <stdio.h>
 
-#define SDR_GPD_VERSION "0.0.0"
+#define SDR_GPD_VERSION "0.1.0"
 
 /*
  * Handles the command line. Returns the exit status of an option that ran,
